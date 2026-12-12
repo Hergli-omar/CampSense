@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../../features/user/data/user_schema.dart';
+import '../../features/tutorial/data/tutorial_schema.dart';
 import '../utils/date_format_fr.dart';
 import '../utils/password_hasher.dart';
 import 'module_schema.dart';
@@ -47,7 +48,7 @@ class AppDatabase {
     // EventSchema(),
     // MarketplaceSchema(),
     // TransportSchema(),
-    // TutorialSchema(),
+    TutorialSchema(), // TODO(integration): confirm with the integration owner, who also bumps _dbVersion.
     // CampsiteSchema(),
   ];
 
