@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/strings.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_x.dart';
 import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_button_secondary.dart';
 import '../../../core/widgets/cs_card.dart';
@@ -100,7 +100,6 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final currentUserId = context.currentUserId;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return FutureBuilder<Guide?>(
       future: _guideFuture,
@@ -110,7 +109,6 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
             context,
             title: TutorialStrings.guideNotFound,
             body: const Center(child: CircularProgressIndicator()),
-            isDark: isDark,
           );
         }
 
@@ -123,13 +121,10 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
                 TutorialStrings.guideNotFound,
                 style: GoogleFonts.inter(
                   fontSize: 16,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
+                  color: context.colors.textSecondary,
                 ),
               ),
             ),
-            isDark: isDark,
           );
         }
 
@@ -140,15 +135,14 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
         return _scaffold(
           context,
           title: guide.title,
-          body: _buildBody(context, guide, canModify, currentUserId, isDark),
-          isDark: isDark,
+          body: _buildBody(context, guide, canModify, currentUserId),
         );
       },
     );
   }
 
   Scaffold _scaffold(BuildContext context,
-      {required String title, required Widget body, required bool isDark}) {
+      {required String title, required Widget body}) {
     return Scaffold(
       appBar: AppBar(
         leading: const BackButton(),
@@ -157,20 +151,19 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
           style: GoogleFonts.inter(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: isDark ? AppColors.darkTitle : AppColors.lightTitle,
+            color: context.colors.title,
           ),
         ),
         elevation: 0,
         scrolledUnderElevation: 0,
-        backgroundColor:
-            isDark ? AppColors.darkBackground : AppColors.lightBackground,
+        backgroundColor: context.colors.background,
       ),
       body: SafeArea(child: body),
     );
   }
 
   Widget _buildBody(BuildContext context, Guide guide, bool canModify,
-      int? currentUserId, bool isDark) {
+      int? currentUserId) {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       children: [
@@ -207,9 +200,7 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
           style: GoogleFonts.inter(
             fontSize: 14,
             fontStyle: FontStyle.italic,
-            color: isDark
-                ? AppColors.darkTextSecondary
-                : AppColors.lightTextSecondary,
+            color: context.colors.textSecondary,
           ),
         ),
         const SizedBox(height: 6),
@@ -218,14 +209,12 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
           style: GoogleFonts.inter(
             fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
+            color: context.colors.textPrimary,
           ),
         ),
         const SizedBox(height: 24),
         // Étapes ordonnées par position
-        ..._buildStepsWidgets(guide, isDark),
+        ..._buildStepsWidgets(guide),
         const SizedBox(height: 24),
         // Niveau à bulle
         if (guide.linkedTool == GuideTool.bubbleLevel) ...[
@@ -253,7 +242,7 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
     );
   }
 
-  List<Widget> _buildStepsWidgets(Guide guide, bool isDark) {
+  List<Widget> _buildStepsWidgets(Guide guide) {
     return guide.steps.asMap().entries.map((entry) {
       final index = entry.key;
       final step = entry.value;
@@ -267,10 +256,8 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
               Container(
                 width: 30,
                 height: 30,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkTile
-                      : AppColors.lightTile,
+                  decoration: BoxDecoration(
+                    color: context.colors.tile,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
@@ -279,9 +266,7 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: isDark
-                        ? AppColors.darkPrimaryText
-                        : AppColors.lightPrimary,
+                    color: context.colors.primary,
                   ),
                 ),
               ),
@@ -295,9 +280,7 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
                       style: GoogleFonts.inter(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
+                        color: context.colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -305,9 +288,7 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
                       step.content,
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
+                        color: context.colors.textSecondary,
                       ),
                     ),
                   ],

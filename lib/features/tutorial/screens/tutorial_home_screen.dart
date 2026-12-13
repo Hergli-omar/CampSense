@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/strings.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/theme_x.dart';
 import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_button_secondary.dart';
@@ -99,7 +98,6 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<TutorialProvider>();
     _currentUserId = context.currentUserId; // Lu ici, dans build()
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Recharge quand l'utilisateur connecté change (connexion / déconnexion).
     if (_currentUserId != _lastLoadedUserId && _hasLoaded) {
@@ -179,7 +177,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
             const SizedBox(height: 20),
             // Contenu défilable
             Expanded(
-              child: _buildContent(context, guides, isLoading, error, isDark),
+              child: _buildContent(context, guides, isLoading, error),
             ),
             const SizedBox(height: 16),
             // Boutons d'actions à venir
@@ -207,7 +205,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
   }
 
   Widget _buildContent(BuildContext context,
-      List<Guide> guides, bool isLoading, String? error, bool isDark) {
+      List<Guide> guides, bool isLoading, String? error) {
     if (isLoading && guides.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -221,7 +219,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
               error,
               style: GoogleFonts.inter(
                 fontSize: 14,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: context.colors.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -251,7 +249,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
               style: GoogleFonts.inter(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: context.colors.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -267,7 +265,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       children: [
         // Fiche vedette : premier guide de la liste
-        _buildFeaturedCard(first, isDark),
+        _buildFeaturedCard(first),
         const SizedBox(height: 24),
         // Section des autres guides
         if (others.isNotEmpty) ...[
@@ -283,7 +281,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
           ),
           ...others.map((guide) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: _buildGuideTile(guide, isDark),
+                child: _buildGuideTile(guide),
               )),
         ],
         const SizedBox(height: 24),
@@ -291,7 +289,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
     );
   }
 
-  Widget _buildFeaturedCard(Guide guide, bool isDark) {
+  Widget _buildFeaturedCard(Guide guide) {
     return CsCard(
       onTap: () => _openDetail(guide.id),
       padding: const EdgeInsets.all(16),
@@ -306,7 +304,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkTitle : AppColors.lightTitle,
+                    color: context.colors.title,
                   ),
                 ),
               ),
@@ -324,7 +322,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
               '${TutorialStrings.difficultyLabel(guide.difficulty)}',
             style: GoogleFonts.inter(
               fontSize: 13,
-              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+              color: context.colors.textSecondary,
             ),
           ),
         ],
@@ -332,7 +330,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
     );
   }
 
-  Widget _buildGuideTile(Guide guide, bool isDark) {
+  Widget _buildGuideTile(Guide guide) {
     return CsCard(
       onTap: () => _openDetail(guide.id),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -353,7 +351,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
                   style: GoogleFonts.inter(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                    color: context.colors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -363,7 +361,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
                   '${TutorialStrings.difficultyLabel(guide.difficulty)}',
                   style: GoogleFonts.inter(
                     fontSize: 12,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                    color: context.colors.textSecondary,
                   ),
                 ),
               ],
@@ -371,7 +369,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
           ),
           Icon(
             Icons.chevron_right_rounded,
-            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+            color: context.colors.textSecondary,
             size: 20,
           ),
         ],

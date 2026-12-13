@@ -162,7 +162,7 @@ class _GuideFormScreenState extends State<GuideFormScreen> {
           SnackBar(
             content: Text(
               titleError ?? contentError!,
-              style: const TextStyle(color: Colors.white),
+              style: TextStyle(color: context.colors.primaryText),
             ),
             backgroundColor: Theme.of(context).colorScheme.error,
             duration: const Duration(seconds: 3),
@@ -185,7 +185,7 @@ class _GuideFormScreenState extends State<GuideFormScreen> {
         SnackBar(
           content: Text(
             stepsError,
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: context.colors.primaryText),
           ),
           backgroundColor: Theme.of(context).colorScheme.error,
           duration: const Duration(seconds: 3),
@@ -265,7 +265,6 @@ class _GuideFormScreenState extends State<GuideFormScreen> {
     _currentUserId = currentUser?.id;
     _currentUserFullName = currentUser?.fullName ?? '';
     final firstName = currentUser?.fullName.split(' ').first ?? '';
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return PopScope(
       canPop: false,
@@ -288,8 +287,7 @@ class _GuideFormScreenState extends State<GuideFormScreen> {
           ),
           elevation: 0,
           scrolledUnderElevation: 0,
-          backgroundColor:
-              isDark ? Theme.of(context).scaffoldBackgroundColor : null,
+          backgroundColor: context.colors.background,
         ),
         body: SafeArea(
           child: Form(
@@ -461,9 +459,7 @@ class _GuideFormScreenState extends State<GuideFormScreen> {
                                         width: 30,
                                         height: 30,
                                         decoration: BoxDecoration(
-                                          color: isDark
-                                              ? const Color(0xFF243A30)
-                                              : const Color(0xFFE5ECE1),
+                                          color: context.colors.tile,
                                           borderRadius:
                                               BorderRadius.circular(10),
                                         ),
