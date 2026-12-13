@@ -1,6 +1,10 @@
 import 'package:flutter/foundation.dart';
+import '../../../core/utils/date_format_fr.dart';
 import '../data/tutorial_repository.dart';
 import '../models/guide.dart';
+import '../models/guide_step.dart';
+import '../services/tutorial_permissions.dart';
+import '../tutorial_strings.dart';
 
 /// Provider de l'écran d'accueil et de détail du module Guides.
 ///
@@ -87,5 +91,172 @@ class TutorialProvider extends ChangeNotifier {
   /// Récupère un guide par son identifiant (avec ses étapes).
   Future<Guide?> getGuide(int id) async {
     return await _repository.getGuideById(id);
+  }
+
+  /// Crée un nouveau guide et ses étapes en une transaction.
+  ///
+  /// Retourne `null` avec [errorMessage] si [currentUserId] est null.
+  /// Renumérote les positions des étapes à partir de 1.
+  /// Recharge la liste en cas de succès.
+  Future<Guide?> createGuide({
+    required int? currentUserId,
+    required String authorName,
+    required String title,
+    required String category,
+    required String difficulty,
+    required int durationMinutes,
+    String? linkedTool,
+    required List<GuideStep> steps,
+  }) async {
+    if (currentUserId == null) {
+      _errorMessage = TutorialStrings.errorUserNotLoggedIn;
+      notifyListeners();
+      return null;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final now = DateFormatFr.toIso(DateTime.now());
+      final sortedSteps = steps.toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+      final renumberedSteps = sortedSteps.asMap().entries.map((entry) {
+        final index = entry.key;
+        final step = entry.value;
+        return GuideStep(
+          position: index + 1,
+          title: step.title.trim(),
+          content: step.content.trim(),
+        );
+      }).toList();
+
+      final guide = Guide(
+        userId: currentUserId,
+        authorName: authorName.trim(),
+        title: title.trim(),
+        category: category,
+        difficulty: difficulty,
+        durationMinutes: durationMinutes,
+        linkedTool: linkedTool,
+        createdAt: now,
+        updatedAt: now,
+        steps: renumberedSteps,
+      );
+
+      final created = await _repository.createGuide(guide);
+      await loadGuides(currentUserId: currentUserId);
+      return created;
+    } catch (e) {
+      _errorMessage = e.toString();
+      return null;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Met à jour un guide existant (une transaction).
+  ///
+  /// Retourne `false` avec [errorMessage] si l'utilisateur n'a pas le droit
+  /// de modifier le guide (vérifié via [TutorialPermissions.canModify]).
+  /// Conserve id, userId, authorName et createdAt du guide stocké.
+  /// Recharge la liste en cas de succès.
+  Future<bool> updateGuide({
+    required int? currentUserId,
+    required Guide guide,
+  }) async {
+    if (guide.id == null) {
+      _errorMessage = TutorialStrings.guideNotFound;
+      return false;
+    }
+
+    final existing = await _repository.getGuideById(guide.id!);
+    if (existing == null) {
+      _errorMessage = TutorialStrings.guideNotFound;
+      return false;
+    }
+
+    if (!TutorialPermissions.canModify(existing, currentUserId)) {
+      _errorMessage = TutorialStrings.errorNotOwner;
+      return false;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final now = DateFormatFr.toIso(DateTime.now());
+      final sortedSteps = guide.steps.toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+      final renumberedSteps = sortedSteps.asMap().entries.map((entry) {
+        final index = entry.key;
+        final step = entry.value;
+        return GuideStep(
+          position: index + 1,
+          title: step.title.trim(),
+          content: step.content.trim(),
+        );
+      }).toList();
+
+      final updated = existing.copyWith(
+        title: guide.title.trim(),
+        category: guide.category,
+        difficulty: guide.difficulty,
+        durationMinutes: guide.durationMinutes,
+        linkedTool: guide.linkedTool,
+        updatedAt: now,
+        steps: renumberedSteps,
+      );
+
+      await _repository.updateGuide(updated);
+      await loadGuides(currentUserId: currentUserId);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Supprime un guide (et ses étapes par cascade).
+  ///
+  /// Retourne `false` avec [errorMessage] si l'utilisateur n'a pas le droit
+  /// de supprimer le guide (vérifié via [TutorialPermissions.canModify]).
+  /// Recharge la liste en cas de succès.
+  Future<bool> deleteGuide({
+    required int? currentUserId,
+    required int guideId,
+  }) async {
+    final existing = await _repository.getGuideById(guideId);
+    if (existing == null) {
+      _errorMessage = TutorialStrings.guideNotFound;
+      return false;
+    }
+
+    if (!TutorialPermissions.canModify(existing, currentUserId)) {
+      _errorMessage = TutorialStrings.errorNotOwner;
+      return false;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      await _repository.deleteGuide(guideId);
+      await loadGuides(currentUserId: currentUserId);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 }

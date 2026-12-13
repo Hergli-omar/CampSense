@@ -1,4 +1,5 @@
 import 'models/guide_options.dart';
+import '../../../core/constants/strings.dart';
 
 /// Chaînes de caractères spécifiques au module Tutorial (Guides).
 ///
@@ -113,4 +114,140 @@ class TutorialStrings {
 
   /// Durée en minutes ("4 min").
   static String durationMinutes(int minutes) => '$minutes min';
+
+  // ============================================================================
+  // VALIDATION
+  // ============================================================================
+
+  /// Erreur : champ obligatoire.
+  static const String errorRequired = CommonStrings.errorFieldRequired;
+
+  /// Erreur : titre trop long (max 80).
+  static const String errorTitleTooLong = 'Le titre doit contenir au plus 80 caractères.';
+
+  /// Erreur : durée invalide (non entier).
+  static const String errorDurationInvalid = 'Veuillez saisir un nombre entier de minutes.';
+
+  /// Erreur : durée hors limites (1–600).
+  static const String errorDurationRange = 'La durée doit être comprise entre 1 et 600 minutes.';
+
+  /// Erreur : titre d'étape trop long (max 80).
+  static const String errorStepTitleTooLong = 'Le titre de l\'étape doit contenir au plus 80 caractères.';
+
+  /// Erreur : contenu d'étape trop long (max 600).
+  static const String errorStepContentTooLong = 'Le contenu de l\'étape doit contenir au plus 600 caractères.';
+
+  /// Erreur : au moins une étape requise.
+  static const String errorStepsRequired = 'Un guide doit contenir au moins une étape.';
+
+  /// Erreur : utilisateur non connecté.
+  static const String errorUserNotLoggedIn = 'Utilisateur non connecté.';
+
+  /// Erreur : vous n\'êtes pas le propriétaire de ce guide.
+  static const String errorNotOwner = 'Vous n\'êtes pas le propriétaire de ce guide.';
+
+  // ============================================================================
+  // ÉCRAN DE FORMULAIRE (création / modification)
+  // ============================================================================
+
+  /// Titre : créer un guide.
+  static const String formTitleCreate = 'Créer un guide';
+
+  /// Titre : modifier un guide.
+  static const String formTitleEdit = 'Modifier le guide';
+
+  /// Champ : titre du guide.
+  static const String formTitleLabel = 'Titre du guide';
+
+  /// Hint : titre du guide.
+  static const String formTitleHint = 'Ex. Monter une tente sous la pluie';
+
+  /// Champ : catégorie.
+  static const String formCategoryLabel = 'Catégorie';
+
+  /// Champ : difficulté.
+  static const String formDifficultyLabel = 'Difficulté';
+
+  /// Champ : durée.
+  static const String formDurationLabel = 'Durée (min)';
+
+  /// Hint : durée.
+  static const String formDurationHint = 'Ex. 15';
+
+  /// Champ : outil intégré.
+  static const String formToolLabel = 'Outil intégré';
+
+  /// Valeur : aucun outil.
+  static const String formToolNone = 'Aucun';
+
+  /// Section : étapes du guide.
+  static const String formStepsSection = 'Étapes du guide';
+
+  /// Bouton : ajouter une étape.
+  static const String formAddStep = ' Ajouter';
+
+  /// Bouton : supprimer une étape.
+  static const String formRemoveStep = 'Supprimer';
+
+  /// Champ : titre de l'étape.
+  static const String formStepTitleLabel = 'Titre de l\'étape';
+
+  /// Hint : titre de l'étape.
+  static const String formStepTitleHint = 'Ex. Vérifier le sol';
+
+  /// Champ : contenu de l'étape.
+  static const String formStepContentLabel = 'Contenu';
+
+  /// Hint : contenu de l'étape.
+  static const String formStepContentHint = 'Décrivez l\'étape...';
+
+  // ============================================================================
+  // ACTIONS
+  // ============================================================================
+
+  /// Bouton : publier le guide (création).
+  static const String formPublishButton = 'Publier le guide';
+
+  /// Bouton : enregistrer le guide (modification).
+  static const String formSaveButton = 'Enregistrer le guide';
+
+  /// Bouton : annuler la création.
+  static const String formCancelCreateButton = 'Annuler la création';
+
+  /// Bouton : abandonner les modifications.
+  static const String formCancelEditButton = 'Abandonner les modifications';
+
+  /// Message de confirmation d'abandon des modifications.
+  static const String formCancelConfirmMessage =
+      'Les modifications non enregistrées seront perdues.';
+
+  // ============================================================================
+  // SNACKBARS
+  // ============================================================================
+
+  /// Confirmation : guide publié.
+  static const String snackbarGuidePublished = 'Guide publié';
+
+  /// Confirmation : guide enregistré.
+  static const String snackbarGuideSaved = 'Guide enregistré';
+
+  /// Confirmation : guide supprimé.
+  static const String snackbarGuideDeleted = 'Guide supprimé';
+
+  // ============================================================================
+  // DIALOGUE DE SUPPRESSION
+  // ============================================================================
+
+  /// Titre : confirmer suppression.
+  static const String deleteConfirmTitle = 'Supprimer ce guide ?';
+
+  /// Message : confirmer suppression avec titre et nombre d'étapes.
+  static String deleteConfirmMessage(String title, int stepCount) =>
+      '« $title » sera retiré de CampGuide. Ses ${stepsCount(stepCount)} seront supprimés définitivement.';
+
+  /// Bouton : confirmer suppression.
+  static const String deleteConfirmButton = 'Supprimer le guide';
+
+  /// Champ "Mon guide" avec prénom de l'utilisateur.
+  static String myGuideChip(String firstName) => 'MON GUIDE · $firstName';
 }

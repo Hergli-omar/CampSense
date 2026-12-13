@@ -8,11 +8,14 @@ import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_button_secondary.dart';
 import '../../../core/widgets/cs_card.dart';
 import '../../../core/widgets/cs_chip.dart';
+import '../../../core/widgets/cs_confirm_dialog.dart';
+import '../../../core/widgets/cs_icon_tile.dart';
 import '../../user/user_api.dart';
 import '../models/guide.dart';
 import '../models/guide_options.dart';
 import '../providers/tutorial_provider.dart';
 import '../services/tutorial_permissions.dart';
+import '../tutorial_routes.dart';
 import '../tutorial_strings.dart';
 
 /// Écran de détail d'un guide (lecture seule pour cette phase).
@@ -35,7 +38,13 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _guideFuture = context.read<TutorialProvider>().getGuide(widget.guideId);
+    _reloadGuide();
+  }
+
+  void _reloadGuide() {
+    setState(() {
+      _guideFuture = context.read<TutorialProvider>().getGuide(widget.guideId);
+    });
   }
 
   void _showComingSoon() {
@@ -45,6 +54,47 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
         duration: Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _openEditForm(Guide guide) async {
+    final updated = await Navigator.of(context).pushNamed(
+      TutorialRoutes.form,
+      arguments: guide,
+    );
+    if (updated == true && mounted) {
+      _reloadGuide();
+    }
+  }
+
+  Future<void> _confirmDelete(Guide guide, int? currentUserId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => CsConfirmDialog(
+        icon: Icons.delete_rounded,
+        tileVariant: CsTileVariant.danger,
+        title: TutorialStrings.deleteConfirmTitle,
+        message: TutorialStrings.deleteConfirmMessage(guide.title, guide.stepCount),
+        confirmLabel: TutorialStrings.deleteConfirmButton,
+        cancelLabel: CommonStrings.cancel,
+        isDanger: true,
+        onConfirm: () => Navigator.of(context).pop(true),
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final success = await context
+          .read<TutorialProvider>()
+          .deleteGuide(currentUserId: currentUserId, guideId: guide.id!);
+      if (success && mounted) {
+        Navigator.of(context).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(TutorialStrings.snackbarGuideDeleted),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -90,7 +140,7 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
         return _scaffold(
           context,
           title: guide.title,
-          body: _buildBody(context, guide, canModify, isDark),
+          body: _buildBody(context, guide, canModify, currentUserId, isDark),
           isDark: isDark,
         );
       },
@@ -120,7 +170,7 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
   }
 
   Widget _buildBody(BuildContext context, Guide guide, bool canModify,
-      bool isDark) {
+      int? currentUserId, bool isDark) {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       children: [
@@ -189,13 +239,13 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
         if (canModify) ...[
           CsButtonSecondary(
             label: CommonStrings.edit,
-            onPressed: _showComingSoon,
+            onPressed: () => _openEditForm(guide),
           ),
           const SizedBox(height: 10),
           CsButtonSecondary(
             label: CommonStrings.delete,
             isDanger: true,
-            onPressed: _showComingSoon,
+            onPressed: () => _confirmDelete(guide, currentUserId),
           ),
           const SizedBox(height: 24),
         ],

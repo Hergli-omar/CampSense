@@ -170,5 +170,175 @@ void main() {
       final guide = await provider.getGuide(999);
       expect(guide, isNull);
     });
+
+    test('create guide: sets userId, authorName, renumbers steps from 1, reloads list', () async {
+      final repo = InMemoryTutorialRepository();
+      final provider = TutorialProvider(repo);
+
+      final created = await provider.createGuide(
+        currentUserId: 7,
+        authorName: 'Azza Drissi',
+        title: 'Mon nouveau guide',
+        category: GuideCategory.installation,
+        difficulty: GuideDifficulty.beginner,
+        durationMinutes: 15,
+        linkedTool: GuideTool.bubbleLevel,
+        steps: [
+          const GuideStep(position: 5, title: 'Cinq', content: 'C'),
+          const GuideStep(position: 1, title: 'Un', content: 'A'),
+          const GuideStep(position: 3, title: 'Trois', content: 'B'),
+        ],
+      );
+
+      expect(created, isNotNull);
+      expect(created!.userId, 7);
+      expect(created.authorName, 'Azza Drissi');
+      expect(created.title, 'Mon nouveau guide');
+      expect(created.steps, hasLength(3));
+      expect(created.steps[0].position, 1);
+      expect(created.steps[0].title, 'Un');
+      expect(created.steps[1].position, 2);
+      expect(created.steps[1].title, 'Trois');
+      expect(created.steps[2].position, 3);
+      expect(created.steps[2].title, 'Cinq');
+      expect(created.createdAt, created.updatedAt);
+
+      // Liste rechargée
+      expect(provider.guides, hasLength(1));
+      expect(provider.guides.first.id, created.id);
+    });
+
+    test('create guide without userId returns null and sets error', () async {
+      final repo = InMemoryTutorialRepository();
+      final provider = TutorialProvider(repo);
+
+      final created = await provider.createGuide(
+        currentUserId: null,
+        authorName: 'Azza',
+        title: 'T',
+        category: GuideCategory.installation,
+        difficulty: GuideDifficulty.beginner,
+        durationMinutes: 10,
+        steps: const [],
+      );
+
+      expect(created, isNull);
+      expect(provider.errorMessage, isNotNull);
+    });
+
+    test('update guide by owner succeeds and does not change userId/authorName/createdAt', () async {
+      final repo = InMemoryTutorialRepository();
+      final original = _guide(
+        id: 10,
+        userId: 7,
+        title: 'Ancien titre',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        updatedAt: '2026-01-01T10:00:00.000Z',
+      );
+      repo.seed(original);
+
+      final provider = TutorialProvider(repo);
+      final success = await provider.updateGuide(
+        currentUserId: 7,
+        guide: original.copyWith(
+          title: 'Nouveau titre',
+          durationMinutes: 20,
+        ),
+      );
+
+      expect(success, isTrue);
+      final stored = await repo.getGuideById(10);
+      expect(stored?.title, 'Nouveau titre');
+      expect(stored?.durationMinutes, 20);
+      expect(stored?.userId, 7); // unchanged
+      expect(stored?.authorName, 'Azza Drissi'); // unchanged
+      expect(stored?.createdAt, '2026-01-01T10:00:00.000Z'); // unchanged
+      expect(stored?.updatedAt, isNot('2026-01-01T10:00:00.000Z')); // refreshed
+    });
+
+    test('update guide by non-owner is refused', () async {
+      final repo = InMemoryTutorialRepository();
+      repo.seed(_guide(id: 10, userId: 7, title: 'Guide d\'autre'));
+
+      final provider = TutorialProvider(repo);
+      final success = await provider.updateGuide(
+        currentUserId: 8,
+        guide: _guide(id: 10, userId: 7, title: 'Tentative'),
+      );
+
+      expect(success, isFalse);
+      expect(provider.errorMessage, isNotNull);
+      // Le guide n'a pas été modifié
+      final stored = await repo.getGuideById(10);
+      expect(stored?.title, 'Guide d\'autre');
+    });
+
+    test('update official guide (userId null) is refused', () async {
+      final repo = InMemoryTutorialRepository();
+      repo.seed(_guide(id: 10, userId: null, title: 'Guide officiel'));
+
+      final provider = TutorialProvider(repo);
+      final success = await provider.updateGuide(
+        currentUserId: 7,
+        guide: _guide(id: 10, userId: null, title: 'Tentative'),
+      );
+
+      expect(success, isFalse);
+      expect(provider.errorMessage, isNotNull);
+    });
+
+    test('delete guide by owner removes guide and steps', () async {
+      final repo = InMemoryTutorialRepository();
+      repo.seed(
+        _guide(
+          id: 10,
+          userId: 7,
+          title: 'À supprimer',
+          steps: const [
+            GuideStep(position: 1, title: 'Étape 1', content: 'A'),
+            GuideStep(position: 2, title: 'Étape 2', content: 'B'),
+          ],
+        ),
+      );
+
+      final provider = TutorialProvider(repo);
+      final success = await provider.deleteGuide(
+        currentUserId: 7,
+        guideId: 10,
+      );
+
+      expect(success, isTrue);
+      expect(await repo.getGuideById(10), isNull);
+    });
+
+    test('delete guide by non-owner is refused', () async {
+      final repo = InMemoryTutorialRepository();
+      repo.seed(_guide(id: 10, userId: 7, title: 'Guide d\'autre'));
+
+      final provider = TutorialProvider(repo);
+      final success = await provider.deleteGuide(
+        currentUserId: 8,
+        guideId: 10,
+      );
+
+      expect(success, isFalse);
+      expect(provider.errorMessage, isNotNull);
+      expect(await repo.getGuideById(10), isNotNull);
+    });
+
+    test('delete official guide (userId null) is refused', () async {
+      final repo = InMemoryTutorialRepository();
+      repo.seed(_guide(id: 10, userId: null, title: 'Guide officiel'));
+
+      final provider = TutorialProvider(repo);
+      final success = await provider.deleteGuide(
+        currentUserId: 7,
+        guideId: 10,
+      );
+
+      expect(success, isFalse);
+      expect(provider.errorMessage, isNotNull);
+      expect(await repo.getGuideById(10), isNotNull);
+    });
   });
 }

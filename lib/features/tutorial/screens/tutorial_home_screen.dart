@@ -37,6 +37,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
   final _searchController = TextEditingController();
   Timer? _debounceTimer;
   int? _lastLoadedUserId;
+  int? _currentUserId; // Lu dans build(), jamais dans un callback
   bool _hasLoaded = false;
 
   @override
@@ -45,10 +46,13 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
-  /// Charge les guides pour l'utilisateur connecté (lu via user_api.dart).
+  /// Charge les guides pour l'utilisateur connecté.
+  ///
+  /// Utilise [_currentUserId] (lu dans build) plutôt que
+  /// context.currentUserId, qui ne fonctionne que dans build().
   Future<void> _load() async {
     if (!mounted) return;
-    final userId = context.currentUserId;
+    final userId = _currentUserId;
     _lastLoadedUserId = userId;
     _hasLoaded = true;
     await context.read<TutorialProvider>().loadGuides(currentUserId: userId);
@@ -66,6 +70,13 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
   void _openDetail(int? guideId) {
     if (guideId == null) return;
     Navigator.of(context).pushNamed(TutorialRoutes.detail, arguments: guideId);
+  }
+
+  Future<void> _openCreateForm() async {
+    final created = await Navigator.of(context).pushNamed(TutorialRoutes.form);
+    if (created == true && mounted) {
+      _load();
+    }
   }
 
   void _showComingSoon() {
@@ -87,16 +98,16 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<TutorialProvider>();
-    final currentUserId = context.currentUserId;
+    _currentUserId = context.currentUserId; // Lu ici, dans build()
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Recharge quand l'utilisateur connecté change (connexion / déconnexion).
-    if (currentUserId != _lastLoadedUserId && _hasLoaded) {
-      _lastLoadedUserId = currentUserId;
+    if (_currentUserId != _lastLoadedUserId && _hasLoaded) {
+      _lastLoadedUserId = _currentUserId;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           context.read<TutorialProvider>()
-              .loadGuides(currentUserId: currentUserId);
+              .loadGuides(currentUserId: _currentUserId);
         }
       });
     }
@@ -183,7 +194,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
                   const SizedBox(height: 10),
                   CsButtonSecondary(
                     label: TutorialStrings.buttonCreateGuide,
-                    onPressed: _showComingSoon,
+                    onPressed: _openCreateForm,
                   ),
                 ],
               ),
