@@ -6,6 +6,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/theme_x.dart';
 import '../features/user/providers/auth_provider.dart';
 import '../features/user/screens/profile_screen.dart';
+import '../features/tutorial/screens/tutorial_home_screen.dart'; // Tutorial module integration
 import 'module_placeholder_screen.dart';
 import 'shell_tab.dart';
 
@@ -94,12 +95,7 @@ class _AppShellState extends State<AppShell> {
       label: CommonStrings.moduleTutorial,
       icon: Icons.menu_book_outlined,
       selectedIcon: Icons.menu_book_rounded,
-      builder: (context) => const ModulePlaceholderScreen(
-        moduleName: CommonStrings.moduleTutorial,
-        moduleIcon: Icons.menu_book_rounded,
-        associatedSensor: CommonStrings.sensorAccelerometer,
-        sensorIcon: Icons.screen_rotation_rounded,
-      ),
+      builder: (ctx) => const TutorialHomeScreen(), // Tutorial module integration
     ),
 
     // 5. Camp (Campsite Module - Capteur associé: Magnétomètre)

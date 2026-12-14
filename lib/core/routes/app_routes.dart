@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../features/user/user_routes.dart';
+import '../../features/tutorial/tutorial_routes.dart'; // Tutorial module integration
 
 // ============================================================================
 // CONTRAT DE ROUTAGE CENTRALISÉ ET EXTENSION INTER-MODULES
@@ -30,7 +31,7 @@ class AppRouter {
     // EventRoutes.routes,
     // MarketplaceRoutes.routes,
     // TransportRoutes.routes,
-    // TutorialRoutes.routes,
+    TutorialRoutes.routes, // Tutorial module integration
     // CampsiteRoutes.routes,
   ];
 
