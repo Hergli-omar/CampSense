@@ -250,4 +250,62 @@ class TutorialStrings {
 
   /// Champ "Mon guide" avec prénom de l'utilisateur.
   static String myGuideChip(String firstName) => 'MON GUIDE · $firstName';
+
+  // ============================================================================
+  // ÉCRAN DU NIVEAU À BULLE
+  // ============================================================================
+
+  /// Surtitre de l'écran du niveau à bulle.
+  static const String bubbleLevelOvertitle = 'Guides · Accéléromètre';
+
+  /// Titre de l'écran du niveau à bulle.
+  static const String bubbleLevelTitle = 'Un camp bien à plat';
+
+  /// Label de la carte de mesure en direct.
+  static const String bubbleLevelSensorLabel =
+      'ACCÉLÉROMÈTRE · MESURE EN DIRECT';
+
+  /// Label latéral.
+  static const String bubbleLevelLateral = 'Latéral';
+
+  /// Label longitudinal.
+  static const String bubbleLevelLongitudinal = 'Longitudinal';
+
+  /// Texte info de départ.
+  static const String bubbleLevelInfoStart = 'Bon point de départ';
+  static const String bubbleLevelInfoDesc =
+      'Posez le téléphone à plat, puis vérifiez plusieurs points avant de monter la tente.';
+
+  /// Titre de la carte du point précédent avec angle formaté.
+  static String bubbleLevelPreviousPointTitle(double angle) =>
+      'Point précédent · ${angle.toStringAsFixed(1).replaceAll('.', ',')}°';
+
+  /// Statuts d'inclinaison.
+  static const String bubbleLevelStatusFlat = 'Terrain plat';
+  static const String bubbleLevelStatusSlight = 'Terrain légèrement incliné';
+  static const String bubbleLevelStatusInclined = 'Terrain incliné';
+
+  /// Ligne de tolérance du guide.
+  static const String bubbleLevelToleranceLine =
+      'Tolérance du guide : inclinaison ≤ 2°';
+
+  /// Tags.
+  static const String bubbleLevelTagAvoid = 'À éviter';
+  static const String bubbleLevelTagOk = 'Bon point';
+
+  /// Bouton : recalibrer le niveau.
+  static const String bubbleLevelRecalibrate = 'Recalibrer le niveau';
+
+  /// État d'attente : aucune lecture reçue, aucune erreur.
+  static const String bubbleLevelWaiting = 'En attente du capteur';
+
+  /// Footer : mesure en direct.
+  static const String bubbleLevelFooterLive = 'Mesure en direct · accéléromètre';
+
+  /// Footer : capteur indisponible.
+  static const String bubbleLevelFooterUnavailable =
+      'Capteur indisponible sur cet appareil';
+
+  /// Mesure libre (sans guide).
+  static const String bubbleLevelFreeMeasure = 'Mesure libre';
 }
