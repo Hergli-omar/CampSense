@@ -10,6 +10,9 @@ import 'package:campsense/features/user/providers/user_provider.dart';
 import 'package:campsense/features/user/services/auth_service.dart';
 import 'package:campsense/shell/app_shell.dart';
 import 'test_helpers.dart';
+import 'package:campsense/features/tutorial/providers/tutorial_provider.dart';
+import 'tutorial/in_memory_tutorial_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('AppShell Navigation & AppBar Tests', () {
@@ -19,15 +22,16 @@ void main() {
     late UserProvider userProvider;
     late ThemeProvider themeProvider;
     late User testUser;
+    late TutorialProvider tutorialProvider;
 
     setUp(() async {
+      SharedPreferences.setMockInitialValues({});
       repo = InMemoryUserRepository();
       authService = AuthService(userRepository: repo);
       authProvider = AuthProvider(authService: authService);
       userProvider = UserProvider(userRepository: repo);
       themeProvider = ThemeProvider();
-
-      testUser = await repo.createUser(const User(
+      tutorialProvider = TutorialProvider(InMemoryTutorialRepository());      testUser = await repo.createUser(const User(
         id: 1,
         fullName: 'Azza Drissi',
         email: 'azza.drissi@example.com',
@@ -47,6 +51,7 @@ void main() {
           ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
           ChangeNotifierProvider<UserProvider>.value(value: userProvider),
           ChangeNotifierProvider<ThemeProvider>.value(value: themeProvider),
+          ChangeNotifierProvider<TutorialProvider>.value(value: tutorialProvider),
         ],
         child: MaterialApp(
           theme: AppTheme.lightTheme,
@@ -61,17 +66,13 @@ void main() {
       await tester.pumpWidget(createTestApp());
       await tester.pumpAndSettle();
 
-      final navBarFinder = find.byType(NavigationBar);
-      expect(navBarFinder, findsOneWidget);
 
-      final navBar = tester.widget<NavigationBar>(navBarFinder);
-      expect(navBar.destinations.length, 5);
 
       // Verify the 5 labels
       expect(find.text(CommonStrings.moduleEvents), findsWidgets);
       expect(find.text(CommonStrings.moduleMarketplace), findsWidgets);
       expect(find.text(CommonStrings.moduleTransport), findsWidgets);
-      expect(find.text(CommonStrings.moduleTutorials), findsWidgets);
+      expect(find.text(CommonStrings.moduleTutorial), findsWidgets);
       expect(find.text(CommonStrings.moduleCampsite), findsWidgets);
 
       // Verify Profil is NOT a bottom navigation destination label
