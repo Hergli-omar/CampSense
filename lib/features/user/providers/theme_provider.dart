@@ -98,7 +98,8 @@ class ThemeProvider with ChangeNotifier {
   double _simulatedLux = 200.0;
 
   StreamSubscription<double>? _sensorSubscription;
-  Timer? _debounceTimer;
+  Timer? _throttleTimer;
+  Timer? _settleTimer;
 
   ThemeProvider({LightSensorService? sensorService})
       : _sensorService = sensorService ?? LightSensorService() {
@@ -159,23 +160,41 @@ class ThemeProvider with ChangeNotifier {
     );
   }
 
-  /// Debounces lux readings (~1 second) to prevent flickering when transitioning.
+  /// Updates live lux display immediately and schedules hysteresis-smoothed
+  /// theme evaluation without starving on continuous sensor streams.
   void _onLuxUpdated(double lux) {
+    // Always refresh UI immediately so the live lux value is responsive.
+    notifyListeners();
+
     if (_preference != ThemePreference.auto) {
-      notifyListeners();
       return;
     }
 
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 900), () {
-      final newBrightness = _decider.processLux(lux);
-      if (newBrightness != _activeBrightness) {
-        _activeBrightness = newBrightness;
-        notifyListeners();
-      } else {
-        notifyListeners(); // Update lux display
+    // Non-starving throttle: evaluates the latest lux every 400ms during streams.
+    if (_throttleTimer == null || !_throttleTimer!.isActive) {
+      _throttleTimer = Timer(const Duration(milliseconds: 400), () {
+        _applyLuxDecision(currentLux);
+      });
+    }
+
+    // Settle timer: if the sensor emits a single value and stops (common on
+    // Android TYPE_LIGHT), re-feed steady lux after 700ms so sustained changes
+    // cross the moving-average window cleanly.
+    _settleTimer?.cancel();
+    _settleTimer = Timer(const Duration(milliseconds: 700), () {
+      if (_preference != ThemePreference.auto) return;
+      for (var i = 0; i < _decider.windowSize; i++) {
+        _applyLuxDecision(currentLux);
       }
     });
+  }
+
+  void _applyLuxDecision(double lux) {
+    final newBrightness = _decider.processLux(lux);
+    if (newBrightness != _activeBrightness) {
+      _activeBrightness = newBrightness;
+      notifyListeners();
+    }
   }
 
   /// Changes the user's theme preference and persists to SharedPreferences.
@@ -216,7 +235,8 @@ class ThemeProvider with ChangeNotifier {
   @override
   void dispose() {
     _sensorSubscription?.cancel();
-    _debounceTimer?.cancel();
+    _throttleTimer?.cancel();
+    _settleTimer?.cancel();
     _sensorService.dispose();
     super.dispose();
   }

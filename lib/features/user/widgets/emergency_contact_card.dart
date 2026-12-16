@@ -95,14 +95,17 @@ class EmergencyContactCard extends StatelessWidget {
                       : AppColors.lightTextSecondary,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  user.emergencyContactName!,
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary,
+                Expanded(
+                  child: Text(
+                    user.emergencyContactName!,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
+                    ),
                   ),
                 ),
               ],
@@ -120,25 +123,28 @@ class EmergencyContactCard extends StatelessWidget {
                       : AppColors.lightTextSecondary,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  displayedPhone,
-                  style: isRevealed
-                      ? GoogleFonts.inter(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? AppColors.darkTextPrimary
-                              : AppColors.lightTextPrimary,
-                        )
-                      : AppTheme.monoNumberStyle.copyWith(
-                          fontSize: 15,
-                          letterSpacing: 2.0,
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.lightTextSecondary,
-                        ),
+                Expanded(
+                  child: Text(
+                    displayedPhone,
+                    overflow: TextOverflow.ellipsis,
+                    style: isRevealed
+                        ? GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.lightTextPrimary,
+                          )
+                        : AppTheme.monoNumberStyle.copyWith(
+                            fontSize: 15,
+                            letterSpacing: 1.5,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary,
+                          ),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 TextButton.icon(
                   onPressed: () {
                     if (isRevealed) {

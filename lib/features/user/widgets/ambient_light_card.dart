@@ -247,12 +247,15 @@ class AmbientLightCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  AppStrings.debugSimulation,
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.lightAccent,
+                Expanded(
+                  child: Text(
+                    AppStrings.debugSimulation,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.lightAccent,
+                    ),
                   ),
                 ),
                 Switch.adaptive(
@@ -266,33 +269,39 @@ class AmbientLightCard extends StatelessWidget {
             ),
             if (themeProvider.isSimulationEnabled) ...[
               const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '${AppStrings.simulatedLux} ${themeProvider.simulatedLux.toStringAsFixed(0)} lx',
-                    style: AppTheme.monoNumberStyle.copyWith(
-                      fontSize: 13,
-                      color: isDark
-                          ? AppColors.darkTextPrimary
-                          : AppColors.lightTextPrimary,
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      '${AppStrings.simulatedLux} ${themeProvider.simulatedLux.toStringAsFixed(0)} lx',
+                      style: AppTheme.monoNumberStyle.copyWith(
+                        fontSize: 13,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
+                      ),
                     ),
-                  ),
-                  Text(
-                    themeProvider.simulatedLux < 40
-                        ? '(< 40 lx -> Sombre)'
-                        : (themeProvider.simulatedLux > 120
-                            ? '(> 120 lx -> Clair)'
-                            : '(40–120 lx -> Hystérésis)'),
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      fontStyle: FontStyle.italic,
-                      color: isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.lightTextSecondary,
+                    Text(
+                      themeProvider.simulatedLux < 40
+                          ? '(< 40 lx -> Sombre)'
+                          : (themeProvider.simulatedLux > 120
+                              ? '(> 120 lx -> Clair)'
+                              : '(40–120 lx -> Hystérésis)'),
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               Slider(
                 value: themeProvider.simulatedLux,
