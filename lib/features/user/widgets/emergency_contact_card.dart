@@ -145,7 +145,7 @@ class EmergencyContactCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                TextButton.icon(
+                IconButton(
                   onPressed: () {
                     if (isRevealed) {
                       userProvider.hideEmergencyPhone();
@@ -153,26 +153,17 @@ class EmergencyContactCard extends StatelessWidget {
                       _showPasswordPrompt(context);
                     }
                   },
+                  tooltip: isRevealed
+                      ? AppStrings.hidePhoneButton
+                      : AppStrings.revealPhoneButton,
                   icon: Icon(
                     isRevealed
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
-                    size: 16,
+                    size: 20,
                     color: isDark
                         ? AppColors.darkPrimary
                         : AppColors.lightPrimary,
-                  ),
-                  label: Text(
-                    isRevealed
-                        ? AppStrings.hidePhoneButton
-                        : AppStrings.revealPhoneButton,
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: isDark
-                          ? AppColors.darkPrimary
-                          : AppColors.lightPrimary,
-                    ),
                   ),
                 ),
               ],

@@ -50,9 +50,10 @@ class CsConfirmDialog extends StatelessWidget {
         side: BorderSide(color: borderColor, width: 1),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -95,6 +96,7 @@ class CsConfirmDialog extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
