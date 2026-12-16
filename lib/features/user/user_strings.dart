@@ -100,6 +100,9 @@ class UserStrings {
       'Numéro sécurisé. Confirmez votre mot de passe pour l’afficher.';
   static const String revealPhoneButton = 'Afficher le numéro';
   static const String hidePhoneButton = 'Masquer le numéro';
+  static const String callEmergencyButton = 'Appeler';
+  static const String callEmergencyFailed =
+      "Impossible d'ouvrir l'application Téléphone.";
   static const String noEmergencyContact =
       'Aucun contact d’urgence renseigné';
   static const String verifyIdentityDialogTitle = "Vérification d'identité";

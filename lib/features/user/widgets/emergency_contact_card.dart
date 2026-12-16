@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/validators.dart';
 import '../../../core/widgets/cs_card.dart';
-import '../../../core/widgets/cs_confirm_dialog.dart';
 import '../../../core/widgets/cs_icon_tile.dart';
-import '../../../core/widgets/cs_text_field.dart';
 import '../models/user.dart';
-import '../providers/auth_provider.dart';
-import '../providers/user_provider.dart';
 
-/// Card displaying emergency contact details with masked phone security.
-/// Clicking "Afficher le numéro" triggers identity password verification.
+/// Card displaying emergency contact details directly in clear text
+/// with a one-tap "Appeler" action to open the device phone dialer.
 class EmergencyContactCard extends StatelessWidget {
   final User user;
 
@@ -23,17 +18,25 @@ class EmergencyContactCard extends StatelessWidget {
     required this.user,
   });
 
+  Future<void> _callEmergencyContact(BuildContext context, String phone) async {
+    final cleaned = phone.replaceAll(RegExp(r'\s+'), '');
+    if (cleaned.isEmpty) return;
+
+    final uri = Uri(scheme: 'tel', path: cleaned);
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.callEmergencyFailed)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final userProvider = context.watch<UserProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasContact = user.emergencyContactName != null &&
         user.emergencyContactName!.isNotEmpty;
-
-    final isRevealed = userProvider.isEmergencyPhoneRevealed;
-    final maskedPhone = Validators.maskPhoneNumber(user.emergencyContactPhone);
-    final displayedPhone =
-        isRevealed ? (user.emergencyContactPhone ?? '') : maskedPhone;
+    final phone = user.emergencyContactPhone?.trim() ?? '';
 
     return CsCard(
       child: Column(
@@ -110,156 +113,64 @@ class EmergencyContactCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-
-            // Contact Phone
-            Row(
-              children: [
-                Icon(
-                  Icons.phone_outlined,
-                  size: 18,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    displayedPhone,
-                    overflow: TextOverflow.ellipsis,
-                    style: isRevealed
-                        ? GoogleFonts.inter(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.lightTextPrimary,
-                          )
-                        : AppTheme.monoNumberStyle.copyWith(
-                            fontSize: 15,
-                            letterSpacing: 1.5,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: () {
-                    if (isRevealed) {
-                      userProvider.hideEmergencyPhone();
-                    } else {
-                      _showPasswordPrompt(context);
-                    }
-                  },
-                  tooltip: isRevealed
-                      ? AppStrings.hidePhoneButton
-                      : AppStrings.revealPhoneButton,
-                  icon: Icon(
-                    isRevealed
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
+            if (phone.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              // Contact Phone + direct Call button
+              Row(
+                children: [
+                  Icon(
+                    Icons.phone_outlined,
+                    size: 18,
                     color: isDark
-                        ? AppColors.darkPrimary
-                        : AppColors.lightPrimary,
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
                   ),
-                ),
-              ],
-            ),
-            if (!isRevealed) ...[
-              const SizedBox(height: 6),
-              Text(
-                AppStrings.emergencyContactHiddenNotice,
-                style: GoogleFonts.inter(
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      phone,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: () => _callEmergencyContact(context, phone),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: isDark
+                          ? AppColors.darkTile
+                          : AppColors.lightTile,
+                      foregroundColor: isDark
+                          ? AppColors.darkPrimary
+                          : AppColors.lightPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.phone_in_talk_rounded, size: 16),
+                    label: Text(
+                      AppStrings.callEmergencyButton,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],
         ],
       ),
     );
-  }
-
-  void _showPasswordPrompt(BuildContext context) {
-    final passwordController = TextEditingController();
-    var hasError = false;
-
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (context, setState) => CsConfirmDialog(
-          icon: Icons.lock_outline_rounded,
-          tileVariant: CsTileVariant.standard,
-          title: AppStrings.verifyIdentityDialogTitle,
-          message: AppStrings.verifyIdentityDialogDesc,
-          confirmLabel: AppStrings.verifyButton,
-          cancelLabel: AppStrings.cancelButton,
-          extraContent: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CsTextField(
-                controller: passwordController,
-                labelText: AppStrings.passwordLabel,
-                hintText: AppStrings.passwordHint,
-                obscureText: true,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _performVerify(
-                  dialogCtx,
-                  passwordController.text,
-                  setState,
-                  (err) => hasError = err,
-                ),
-              ),
-              if (hasError) ...[
-                const SizedBox(height: 8),
-                Text(
-                  AppStrings.incorrectPassword,
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: AppColors.lightDanger,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          onConfirm: () => _performVerify(
-            dialogCtx,
-            passwordController.text,
-            setState,
-            (err) => hasError = err,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _performVerify(
-    BuildContext dialogCtx,
-    String password,
-    void Function(void Function()) setState,
-    void Function(bool) setHasError,
-  ) async {
-    final authProvider = dialogCtx.read<AuthProvider>();
-    final userProvider = dialogCtx.read<UserProvider>();
-
-    final isValid = await authProvider.verifyCurrentPassword(password);
-    if (isValid) {
-      userProvider.revealEmergencyPhone();
-      if (dialogCtx.mounted) {
-        Navigator.of(dialogCtx).pop();
-      }
-    } else {
-      setState(() {
-        setHasError(true);
-      });
-    }
   }
 }
