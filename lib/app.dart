@@ -11,9 +11,6 @@ import 'features/user/providers/theme_provider.dart';
 import 'features/user/providers/user_provider.dart';
 import 'features/user/services/auth_service.dart';
 import 'features/user/services/identity_verifier.dart';
-import 'features/tutorial/data/sqlite_tutorial_repository.dart';
-import 'features/tutorial/data/tutorial_repository.dart';
-import 'features/tutorial/providers/tutorial_provider.dart'; // Tutorial module integration
 
 /// Root application widget that configures:
 /// - Dependency injection with Providers
@@ -32,9 +29,6 @@ class CampSenseApp extends StatelessWidget {
     // with FirebaseUserRepository here.
     final UserRepository repo = userRepository ?? SqliteUserRepository();
     const IdentityVerifier identityVerifier = PasswordIdentityVerifier();
-
-    // Tutorial module integration
-    final TutorialRepository tutorialRepository = SqliteTutorialRepository();
 
     // 2. Service layer
     final authService = AuthService(
@@ -62,11 +56,6 @@ class CampSenseApp extends StatelessWidget {
             userRepository: repo,
             identityVerifier: identityVerifier,
           ),
-        ),
-        // Tutorial module integration
-        Provider<TutorialRepository>.value(value: tutorialRepository),
-        ChangeNotifierProvider<TutorialProvider>(
-          create: (_) => TutorialProvider(tutorialRepository),
         ),
       ],
       child: Consumer<ThemeProvider>(
