@@ -47,12 +47,10 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
     });
   }
 
-  void _showComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(CommonStrings.featureComingSoon),
-        duration: Duration(seconds: 2),
-      ),
+  Future<void> _openBubbleLevel(Guide guide) async {
+    await Navigator.of(context).pushNamed(
+      TutorialRoutes.bubbleLevel,
+      arguments: guide.title,
     );
   }
 
@@ -220,7 +218,7 @@ class _GuideDetailScreenState extends State<GuideDetailScreen> {
         if (guide.linkedTool == GuideTool.bubbleLevel) ...[
           CsButtonPrimary(
             label: TutorialStrings.buttonVerifyBubbleLevel,
-            onPressed: _showComingSoon,
+            onPressed: () => _openBubbleLevel(guide),
           ),
           const SizedBox(height: 16),
         ],

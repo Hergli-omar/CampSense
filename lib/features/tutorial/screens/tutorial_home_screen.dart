@@ -78,13 +78,8 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
     }
   }
 
-  void _showComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(CommonStrings.featureComingSoon),
-        duration: Duration(seconds: 2),
-      ),
-    );
+  void _openBubbleLevel() {
+    Navigator.of(context).pushNamed(TutorialRoutes.bubbleLevel);
   }
 
   @override
@@ -187,7 +182,7 @@ class _TutorialHomeScreenState extends State<TutorialHomeScreen> {
                 children: [
                   CsButtonPrimary(
                     label: TutorialStrings.buttonOpenBubbleLevel,
-                    onPressed: _showComingSoon,
+                    onPressed: _openBubbleLevel,
                   ),
                   const SizedBox(height: 10),
                   CsButtonSecondary(
