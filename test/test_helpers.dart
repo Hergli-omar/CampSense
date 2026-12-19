@@ -58,6 +58,13 @@ class InMemoryUserRepository implements UserRepository {
   }
 
   @override
+  Future<bool> phoneExists(String phoneE164, {int? excludeUserId}) async {
+    final normalized = phoneE164.trim();
+    if (normalized.isEmpty) return false;
+    return _users.any((u) => u.phone == normalized && u.id != excludeUserId);
+  }
+
+  @override
   Future<List<Stay>> getStaysForUser(int userId) async {
     return _stays.where((s) => s.userId == userId).toList();
   }

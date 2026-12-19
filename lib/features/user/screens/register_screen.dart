@@ -5,6 +5,7 @@ import '../../../core/constants/location_data.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format_fr.dart';
+import '../../../core/utils/phone_helper.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_card.dart';
@@ -14,6 +15,7 @@ import '../../../core/widgets/cs_text_field.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/country_picker_field.dart';
 import '../widgets/governorate_autocomplete_field.dart';
+import '../widgets/international_phone_field.dart';
 import '../widgets/profile_photo_picker.dart';
 
 /// Registration screen with segmented role selector, experience dropdown,
@@ -47,9 +49,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emergencyNameFocus = FocusNode();
   final _emergencyPhoneFocus = FocusNode();
 
+  final _phoneFieldKey = GlobalKey<FormFieldState<String>>();
+  final _emergencyPhoneFieldKey = GlobalKey<FormFieldState<String>>();
+
   String _role = 'camper'; // 'camper' | 'organizer'
   String _experienceLevel = 'intermediate'; // 'beginner' | 'intermediate' | 'advanced'
   String _countryCode = LocationData.defaultCountryCode;
+  String _emergencyCountryCode = LocationData.defaultCountryCode;
   String? _governorateId;
   DateTime? _birthDate;
   String? _profilePhotoPath;
@@ -130,6 +136,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    final userPhoneE164 = PhoneHelper.toE164(_phoneController.text, _countryCode);
+    final emergencyPhoneE164 = _emergencyPhoneController.text.trim().isNotEmpty
+        ? PhoneHelper.toE164(_emergencyPhoneController.text, _emergencyCountryCode)
+        : null;
+
     final authProvider = context.read<AuthProvider>();
     final success = await authProvider.register(
       fullName: _fullNameController.text,
@@ -137,7 +148,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       password: _passwordController.text,
       role: _role,
       experienceLevel: _experienceLevel,
-      phone: Validators.cleanTunisianPhone(_phoneController.text),
+      phone: userPhoneE164,
       birthDate: _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null,
       country: _countryCode,
       governorateId: _countryCode == LocationData.defaultCountryCode
@@ -149,9 +160,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       city: _cityController.text.trim(),
       profilePhotoPath: _profilePhotoPath,
       emergencyContactName: _emergencyNameController.text,
-      emergencyContactPhone: _emergencyPhoneController.text.trim().isNotEmpty
-          ? Validators.cleanTunisianPhone(_emergencyPhoneController.text)
-          : null,
+      emergencyContactPhone: emergencyPhoneE164,
     );
 
     if (!mounted) return;
@@ -316,16 +325,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             FocusScope.of(context).requestFocus(_phoneFocus),
                       ),
                       const SizedBox(height: 16),
-                      CsTextField(
+                      InternationalPhoneField(
                         controller: _phoneController,
                         focusNode: _phoneFocus,
+                        fieldKey: _phoneFieldKey,
                         labelText: AppStrings.phoneLabel,
                         hintText: AppStrings.phoneHint,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        prefixIcon: const Icon(Icons.phone_outlined, size: 20),
-                        validator: (v) =>
-                            Validators.validatePhone(v, required: true),
+                        countryCode: _countryCode,
+                        required: true,
+                        onCountryChanged: (code) {
+                          setState(() {
+                            _countryCode = code;
+                            _governorateId = null;
+                            _regionController.clear();
+                          });
+                        },
                         onFieldSubmitted: (_) =>
                             FocusScope.of(context).requestFocus(_cityFocus),
                       ),
@@ -336,7 +350,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hintText: AppStrings.birthDateHint,
                         readOnly: true,
                         onTap: _pickBirthDate,
-                        prefixIcon: const Icon(Icons.cake_outlined, size: 20),
                         suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
                         validator: (_) =>
                             Validators.validateAdultBirthDate(_birthDate),
@@ -491,15 +504,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             .requestFocus(_emergencyPhoneFocus),
                       ),
                       const SizedBox(height: 16),
-                      CsTextField(
+                      InternationalPhoneField(
                         controller: _emergencyPhoneController,
                         focusNode: _emergencyPhoneFocus,
+                        fieldKey: _emergencyPhoneFieldKey,
                         labelText: AppStrings.emergencyContactPhoneLabel,
                         hintText: AppStrings.emergencyContactPhoneHint,
-                        keyboardType: TextInputType.phone,
+                        countryCode: _emergencyCountryCode,
+                        required: false,
+                        allowCountryChange: true,
+                        onCountryChanged: (code) {
+                          setState(() => _emergencyCountryCode = code);
+                        },
                         textInputAction: TextInputAction.done,
-                        prefixIcon: const Icon(Icons.phone_outlined, size: 20),
-                        validator: Validators.validatePhone,
+                        extraValidator: (val) {
+                          final userE164 = PhoneHelper.toE164(
+                            _phoneController.text,
+                            _countryCode,
+                          );
+                          final emergencyE164 = PhoneHelper.toE164(
+                            val,
+                            _emergencyCountryCode,
+                          );
+                          if (userE164 != null &&
+                              emergencyE164 != null &&
+                              userE164 == emergencyE164) {
+                            return AppStrings.errEmergencyPhoneSameAsUser;
+                          }
+                          return null;
+                        },
                       ),
                     ],
                   ),

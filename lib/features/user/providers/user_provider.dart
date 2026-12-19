@@ -126,6 +126,16 @@ class UserProvider with ChangeNotifier {
       throw Exception(AppStrings.emailAlreadyExists);
     }
 
+    if (phone != null && phone.trim().isNotEmpty) {
+      final phoneUsed = await userRepository.phoneExists(
+        phone.trim(),
+        excludeUserId: currentUser.id,
+      );
+      if (phoneUsed) {
+        throw Exception(AppStrings.phoneAlreadyExists);
+      }
+    }
+
     final updated = currentUser.copyWith(
       fullName: fullName.trim(),
       email: emailLower,

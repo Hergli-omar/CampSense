@@ -5,6 +5,7 @@ import '../../../core/constants/location_data.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format_fr.dart';
+import '../../../core/utils/phone_helper.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_button_secondary.dart';
@@ -18,6 +19,7 @@ import '../providers/auth_provider.dart';
 import '../providers/user_provider.dart';
 import '../widgets/country_picker_field.dart';
 import '../widgets/governorate_autocomplete_field.dart';
+import '../widgets/international_phone_field.dart';
 import '../widgets/profile_photo_picker.dart';
 
 /// Screen allowing the camper to update personal details, emergency contact,
@@ -46,9 +48,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  final _phoneFieldKey = GlobalKey<FormFieldState<String>>();
+  final _emergencyPhoneFieldKey = GlobalKey<FormFieldState<String>>();
+
   late String _role;
   late String _experienceLevel;
   late String _countryCode;
+  late String _emergencyCountryCode;
   String? _governorateId;
   DateTime? _birthDate;
   String? _profilePhotoPath;
@@ -68,22 +74,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = context.read<AuthProvider>().currentUser!;
     _fullNameController = TextEditingController(text: user.fullName);
     _emailController = TextEditingController(text: user.email);
-    _phoneController = TextEditingController(text: user.phone ?? '');
+    _countryCode = LocationData.findCountryByCode(user.country)?.code ??
+        LocationData.defaultCountryCode;
+    final parsedUserPhone = PhoneHelper.parseStoredE164(
+      user.phone,
+      fallbackCountryCode: _countryCode,
+    );
+    _phoneController = TextEditingController(
+      text: parsedUserPhone?.nationalDigits ?? '',
+    );
+    final parsedEmergencyPhone = PhoneHelper.parseStoredE164(
+      user.emergencyContactPhone,
+      fallbackCountryCode: _countryCode,
+    );
+    _emergencyCountryCode =
+        parsedEmergencyPhone?.countryCode ?? LocationData.defaultCountryCode;
     _birthDate = user.birthDate != null
         ? DateFormatFr.parseIso(user.birthDate!)
         : null;
     _birthDateController = TextEditingController(
       text: _birthDate != null ? DateFormatFr.formatShort(_birthDate!) : '',
     );
-    _countryCode = LocationData.findCountryByCode(user.country)?.code ??
-        LocationData.defaultCountryCode;
     _governorateId = user.governorateId;
     _regionController = TextEditingController(text: user.region ?? '');
     _cityController = TextEditingController(text: user.city ?? '');
     _emergencyNameController =
         TextEditingController(text: user.emergencyContactName ?? '');
-    _emergencyPhoneController =
-        TextEditingController(text: user.emergencyContactPhone ?? '');
+    _emergencyPhoneController = TextEditingController(
+      text: parsedEmergencyPhone?.nationalDigits ?? '',
+    );
     _role = user.role;
     _experienceLevel = user.experienceLevel;
     _profilePhotoPath = user.profilePhotoPath;
@@ -181,15 +200,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() => _isSavingProfile = true);
 
     try {
+      final userPhoneE164 = _phoneController.text.trim().isNotEmpty
+          ? PhoneHelper.toE164(_phoneController.text, _countryCode)
+          : null;
+      final emergencyPhoneE164 =
+          _emergencyPhoneController.text.trim().isNotEmpty
+              ? PhoneHelper.toE164(
+                  _emergencyPhoneController.text,
+                  _emergencyCountryCode,
+                )
+              : null;
+
       final updated = await userProvider.updateProfile(
         currentUser: user,
         fullName: _fullNameController.text,
         email: _emailController.text,
         role: _role,
         experienceLevel: _experienceLevel,
-        phone: _phoneController.text.trim().isNotEmpty
-            ? Validators.cleanTunisianPhone(_phoneController.text)
-            : null,
+        phone: userPhoneE164,
         birthDate: _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null,
         country: _countryCode,
         governorateId: _countryCode == LocationData.defaultCountryCode
@@ -206,9 +234,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         profilePhotoPath: _profilePhotoPath,
         clearProfilePhoto: _profilePhotoPath == null,
         emergencyContactName: _emergencyNameController.text,
-        emergencyContactPhone: _emergencyPhoneController.text.trim().isNotEmpty
-            ? Validators.cleanTunisianPhone(_emergencyPhoneController.text)
-            : null,
+        emergencyContactPhone: emergencyPhoneE164,
       );
 
       authProvider.refreshCurrentUser(updated);
@@ -376,13 +402,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           validator: Validators.validateEmail,
                         ),
                         const SizedBox(height: 16),
-                        CsTextField(
+                        InternationalPhoneField(
                           controller: _phoneController,
+                          fieldKey: _phoneFieldKey,
                           labelText: AppStrings.phoneLabel,
                           hintText: AppStrings.phoneHint,
-                          keyboardType: TextInputType.phone,
-                          prefixIcon: const Icon(Icons.phone_outlined, size: 20),
-                          validator: (v) => Validators.validatePhone(v),
+                          countryCode: _countryCode,
+                          required: false,
+                          onCountryChanged: (code) {
+                            setState(() {
+                              _countryCode = code;
+                              _governorateId = null;
+                              _regionController.clear();
+                              _checkProfileDirty();
+                            });
+                          },
                         ),
                         const SizedBox(height: 16),
                         CsTextField(
@@ -391,7 +425,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           hintText: AppStrings.birthDateHint,
                           readOnly: true,
                           onTap: _pickBirthDate,
-                          prefixIcon: const Icon(Icons.cake_outlined, size: 20),
                           suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
                           validator: (_) => _birthDate == null
                               ? null
@@ -509,13 +542,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           prefixIcon: const Icon(Icons.person_add_outlined, size: 20),
                         ),
                         const SizedBox(height: 14),
-                        CsTextField(
+                        InternationalPhoneField(
                           controller: _emergencyPhoneController,
+                          fieldKey: _emergencyPhoneFieldKey,
                           labelText: AppStrings.emergencyContactPhoneLabel,
                           hintText: AppStrings.emergencyContactPhoneHint,
-                          keyboardType: TextInputType.phone,
-                          prefixIcon: const Icon(Icons.phone_outlined, size: 20),
-                          validator: Validators.validatePhone,
+                          countryCode: _emergencyCountryCode,
+                          required: false,
+                          allowCountryChange: true,
+                          onCountryChanged: (code) {
+                            setState(() => _emergencyCountryCode = code);
+                            _checkProfileDirty();
+                          },
+                          textInputAction: TextInputAction.done,
+                          extraValidator: (val) {
+                            final userE164 = PhoneHelper.toE164(
+                              _phoneController.text,
+                              _countryCode,
+                            );
+                            final emergencyE164 = PhoneHelper.toE164(
+                              val,
+                              _emergencyCountryCode,
+                            );
+                            if (userE164 != null &&
+                                emergencyE164 != null &&
+                                userE164 == emergencyE164) {
+                              return AppStrings.errEmergencyPhoneSameAsUser;
+                            }
+                            return null;
+                          },
                         ),
                       ],
                     ),

@@ -103,6 +103,32 @@ class SqliteUserRepository implements UserRepository {
   }
 
   @override
+  Future<bool> phoneExists(String phoneE164, {int? excludeUserId}) async {
+    final normalized = phoneE164.trim();
+    if (normalized.isEmpty) return false;
+    final db = await _db;
+    List<Map<String, dynamic>> results;
+    if (excludeUserId != null) {
+      results = await db.query(
+        'users',
+        columns: ['id'],
+        where: 'phone = ? AND id != ?',
+        whereArgs: [normalized, excludeUserId],
+        limit: 1,
+      );
+    } else {
+      results = await db.query(
+        'users',
+        columns: ['id'],
+        where: 'phone = ?',
+        whereArgs: [normalized],
+        limit: 1,
+      );
+    }
+    return results.isNotEmpty;
+  }
+
+  @override
   Future<List<Stay>> getStaysForUser(int userId) async {
     final db = await _db;
     final results = await db.query(

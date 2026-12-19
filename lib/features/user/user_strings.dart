@@ -216,9 +216,15 @@ class UserStrings {
   static const String errPasswordsDoNotMatch =
       'Les mots de passe ne correspondent pas';
   static const String errInvalidPhone =
-      'Numéro tunisien invalide (8 chiffres commençant par 2, 4, 5, 7 ou 9)';
+      'Numéro tunisien invalide (8 chiffres commençant par 2, 4, 5 ou 9)';
   static const String errInvalidPhonePattern =
       'Ce numéro est refusé (chiffres identiques, suite ou motif répété)';
+  static String errInvalidPhoneForCountry(String countryName) =>
+      'Numéro invalide pour $countryName';
+  static const String phoneAlreadyExists =
+      'Ce numéro de téléphone est déjà utilisé par un autre compte';
+  static const String errEmergencyPhoneSameAsUser =
+      "Le numéro du contact d'urgence doit être différent du vôtre";
   static const String errUnder18 =
       'Vous devez avoir au moins 18 ans pour créer un compte';
   static const String errLocationTooShort =

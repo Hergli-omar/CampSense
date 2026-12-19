@@ -9,6 +9,7 @@ environment:
 dependencies:
   country_flags: ^4.2.0
   crypto: ^3.0.8
+  dlibphonenumber: ^1.1.78
   flutter:
     sdk: flutter
   flutter_localizations:

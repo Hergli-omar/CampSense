@@ -23,6 +23,9 @@ abstract class UserRepository {
   /// Checks if an email address is already in use by another account.
   Future<bool> emailExists(String email, {int? excludeUserId});
 
+  /// Checks if an E.164 phone number is already in use by another account.
+  Future<bool> phoneExists(String phoneE164, {int? excludeUserId});
+
   // --- STAYS (temporary until Event module integration) ---
 
   /// Fetches all stays recorded for a specific user, sorted by start_date DESC.

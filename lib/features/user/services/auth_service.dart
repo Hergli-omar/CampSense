@@ -150,6 +150,13 @@ class AuthService {
       return const AuthResult.failure(AppStrings.emailAlreadyExists);
     }
 
+    if (phone != null && phone.trim().isNotEmpty) {
+      final phoneUsed = await userRepository.phoneExists(phone.trim());
+      if (phoneUsed) {
+        return const AuthResult.failure(AppStrings.phoneAlreadyExists);
+      }
+    }
+
     final salt = PasswordHasher.generateSalt();
     final passwordHash = PasswordHasher.hashPassword(password, salt);
     final nowIso = DateFormatFr.toIso(DateTime.now());
