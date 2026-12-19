@@ -83,6 +83,8 @@ class CsTextField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hintText,
             helperText: helperText,
+            helperMaxLines: 3,
+            errorMaxLines: 4,
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
           ),

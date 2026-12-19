@@ -116,7 +116,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _termsError = !_acceptedTerms;
     });
 
-    if (!_formKey.currentState!.validate() || !_acceptedTerms) {
+    final isFormValid = _formKey.currentState!.validate();
+    if (!isFormValid) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollToFirstInvalidField();
+      });
+      return;
+    }
+    if (!_acceptedTerms) {
       return;
     }
 
@@ -142,6 +149,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (success) {
       Navigator.of(context).pushNamedAndRemoveUntil('/shell', (route) => false);
+    }
+  }
+
+  /// Automatically scrolls up to the first form field that has a validation error.
+  void _scrollToFirstInvalidField() {
+    final formContext = _formKey.currentContext;
+    if (formContext == null) return;
+
+    Element? firstInvalid;
+    void visitor(Element element) {
+      if (firstInvalid != null) return;
+      if (element is StatefulElement && element.state is FormFieldState) {
+        final state = element.state as FormFieldState;
+        if (state.hasError) {
+          firstInvalid = element;
+          return;
+        }
+      }
+      element.visitChildren(visitor);
+    }
+
+    formContext.visitChildElements(visitor);
+    if (firstInvalid != null) {
+      Scrollable.ensureVisible(
+        firstInvalid!,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+        alignment: 0.2,
+      );
     }
   }
 
