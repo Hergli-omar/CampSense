@@ -1,3 +1,4 @@
+import '../constants/location_data.dart';
 import '../constants/strings.dart';
 
 enum PasswordStrength {
@@ -25,6 +26,88 @@ class Validators {
     }
     if (value.trim().length < 2) {
       return AppStrings.errLocationTooShort;
+    }
+    return null;
+  }
+
+  /// Checks whether text contains dangerous HTML/script characters.
+  static bool hasDangerousCharacters(String value) {
+    if (value.contains('<') || value.contains('>')) return true;
+    final lower = value.toLowerCase();
+    return lower.contains('<script') ||
+        lower.contains('</script') ||
+        lower.contains('javascript:') ||
+        lower.contains('onerror=') ||
+        lower.contains('onload=');
+  }
+
+  /// Validates country by its ISO code against [LocationData.countries].
+  static String? validateCountryCode(String? code) {
+    if (code == null || code.trim().isEmpty) {
+      return AppStrings.errFieldRequired;
+    }
+    if (LocationData.findCountryByCode(code) == null) {
+      return AppStrings.errInvalidCountry;
+    }
+    return null;
+  }
+
+  /// Validates Tunisian governorate selection or free-text region for other countries.
+  /// Required for all Tunisian users and for all organizers.
+  static String? validateGovernorateOrRegion({
+    required String? countryCode,
+    required String role,
+    String? governorateId,
+    String? typedGovernorateText,
+    String? regionText,
+  }) {
+    final isTunisia = countryCode == LocationData.defaultCountryCode;
+    final isOrganizer = role == 'organizer';
+
+    if (isTunisia) {
+      final rawTyped = typedGovernorateText?.trim() ?? '';
+      if (governorateId != null &&
+          LocationData.findGovernorateById(governorateId) != null) {
+        return null;
+      }
+      if (rawTyped.isEmpty) {
+        return AppStrings.errFieldRequired;
+      }
+      // Reject partial or unknown text
+      if (LocationData.findGovernorateByExactName(rawTyped) == null) {
+        return AppStrings.errInvalidGovernorate;
+      }
+      return null;
+    } else {
+      final trimmedRegion = regionText?.trim() ?? '';
+      if (trimmedRegion.isEmpty) {
+        return isOrganizer ? AppStrings.errFieldRequired : null;
+      }
+      if (hasDangerousCharacters(trimmedRegion)) {
+        return AppStrings.errDangerousCharacters;
+      }
+      return null;
+    }
+  }
+
+  /// Validates free-text city field:
+  /// - Required, trimmed, 2..100 characters
+  /// - Must contain at least one letter (not only digits/symbols)
+  /// - Must not contain dangerous characters (<, >, script)
+  static String? validateCity(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return AppStrings.errFieldRequired;
+    }
+    final trimmed = value.trim();
+    if (hasDangerousCharacters(trimmed)) {
+      return AppStrings.errDangerousCharacters;
+    }
+    if (trimmed.length < 2 || trimmed.length > 100) {
+      return AppStrings.errCityLength;
+    }
+    // Must contain at least one letter (including accented letters)
+    if (!RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]').hasMatch(trimmed)) {
+      return AppStrings.errCityOnlyDigitsOrSymbols;
     }
     return null;
   }

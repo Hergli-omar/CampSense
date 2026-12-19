@@ -137,6 +137,8 @@ class AuthService {
     String? phone,
     String? birthDate,
     String? country,
+    String? governorateId,
+    String? region,
     String? city,
     String? profilePhotoPath,
     String? emergencyContactName,
@@ -161,7 +163,13 @@ class AuthService {
       experienceLevel: experienceLevel,
       phone: phone?.trim().isNotEmpty == true ? phone!.trim() : null,
       birthDate: birthDate?.trim().isNotEmpty == true ? birthDate!.trim() : null,
-      country: country?.trim().isNotEmpty == true ? country!.trim() : null,
+      country: country?.trim().isNotEmpty == true
+          ? country!.trim().toUpperCase()
+          : null,
+      governorateId: governorateId?.trim().isNotEmpty == true
+          ? governorateId!.trim()
+          : null,
+      region: region?.trim().isNotEmpty == true ? region!.trim() : null,
       city: city?.trim().isNotEmpty == true ? city!.trim() : null,
       profilePhotoPath: profilePhotoPath?.trim().isNotEmpty == true
           ? profilePhotoPath!.trim()

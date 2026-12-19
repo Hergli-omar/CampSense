@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../../../core/constants/location_data.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -360,6 +361,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ],
                           if ((user.city != null && user.city!.isNotEmpty) ||
+                              (user.governorateId != null &&
+                                  user.governorateId!.isNotEmpty) ||
+                              (user.region != null && user.region!.isNotEmpty) ||
                               (user.country != null && user.country!.isNotEmpty)) ...[
                             const SizedBox(height: 4),
                             Row(
@@ -374,7 +378,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
-                                    [user.city, user.country]
+                                    [
+                                      user.city,
+                                      LocationData.findGovernorateById(
+                                              user.governorateId)
+                                          ?.name ??
+                                          user.region,
+                                      LocationData.findCountryByCode(
+                                              user.country)
+                                          ?.name ??
+                                          user.country,
+                                    ]
                                         .where((e) => e != null && e.isNotEmpty)
                                         .join(', '),
                                     overflow: TextOverflow.ellipsis,

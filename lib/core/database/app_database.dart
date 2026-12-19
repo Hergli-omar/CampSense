@@ -38,7 +38,7 @@ class AppDatabase {
 
   /// Version courante de la base de données.
   /// MODIFIABLE UNIQUEMENT PAR LE RESPONSABLE D'INTÉGRATION.
-  static const int _dbVersion = 2;
+  static const int _dbVersion = 3;
 
   /// Registre de tous les schémas de modules branchés sur l'application.
   static final List<ModuleSchema> registeredSchemas = [

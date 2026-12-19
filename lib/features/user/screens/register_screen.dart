@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../../../core/constants/location_data.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format_fr.dart';
@@ -11,6 +12,8 @@ import '../../../core/widgets/cs_dropdown.dart';
 import '../../../core/widgets/cs_screen_header.dart';
 import '../../../core/widgets/cs_text_field.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/country_picker_field.dart';
+import '../widgets/governorate_autocomplete_field.dart';
 import '../widgets/profile_photo_picker.dart';
 
 /// Registration screen with segmented role selector, experience dropdown,
@@ -29,7 +32,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _birthDateController = TextEditingController();
-  final _countryController = TextEditingController(text: 'Tunisie');
+  final _regionController = TextEditingController();
   final _cityController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -38,7 +41,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   final _emailFocus = FocusNode();
   final _phoneFocus = FocusNode();
-  final _countryFocus = FocusNode();
   final _cityFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _confirmFocus = FocusNode();
@@ -47,6 +49,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String _role = 'camper'; // 'camper' | 'organizer'
   String _experienceLevel = 'intermediate'; // 'beginner' | 'intermediate' | 'advanced'
+  String _countryCode = LocationData.defaultCountryCode;
+  String? _governorateId;
   DateTime? _birthDate;
   String? _profilePhotoPath;
   bool _acceptedTerms = false;
@@ -76,7 +80,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _phoneController.dispose();
     _birthDateController.dispose();
-    _countryController.dispose();
+    _regionController.dispose();
     _cityController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -84,7 +88,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emergencyPhoneController.dispose();
     _emailFocus.dispose();
     _phoneFocus.dispose();
-    _countryFocus.dispose();
     _cityFocus.dispose();
     _passwordFocus.dispose();
     _confirmFocus.dispose();
@@ -136,8 +139,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       experienceLevel: _experienceLevel,
       phone: Validators.cleanTunisianPhone(_phoneController.text),
       birthDate: _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null,
-      country: _countryController.text,
-      city: _cityController.text,
+      country: _countryCode,
+      governorateId: _countryCode == LocationData.defaultCountryCode
+          ? _governorateId
+          : null,
+      region: _countryCode != LocationData.defaultCountryCode
+          ? _regionController.text
+          : null,
+      city: _cityController.text.trim(),
       profilePhotoPath: _profilePhotoPath,
       emergencyContactName: _emergencyNameController.text,
       emergencyContactPhone: _emergencyPhoneController.text.trim().isNotEmpty
@@ -318,7 +327,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         validator: (v) =>
                             Validators.validatePhone(v, required: true),
                         onFieldSubmitted: (_) =>
-                            FocusScope.of(context).requestFocus(_countryFocus),
+                            FocusScope.of(context).requestFocus(_cityFocus),
                       ),
                       const SizedBox(height: 16),
                       CsTextField(
@@ -333,37 +342,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             Validators.validateAdultBirthDate(_birthDate),
                       ),
                       const SizedBox(height: 16),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: CsTextField(
-                              controller: _countryController,
-                              focusNode: _countryFocus,
-                              labelText: AppStrings.countryLabel,
-                              hintText: AppStrings.countryHint,
-                              textInputAction: TextInputAction.next,
-                              prefixIcon: const Icon(Icons.public_outlined, size: 20),
-                              validator: Validators.validateLocationField,
-                              onFieldSubmitted: (_) =>
-                                  FocusScope.of(context).requestFocus(_cityFocus),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: CsTextField(
-                              controller: _cityController,
-                              focusNode: _cityFocus,
-                              labelText: AppStrings.cityLabel,
-                              hintText: AppStrings.cityHint,
-                              textInputAction: TextInputAction.next,
-                              prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
-                              validator: Validators.validateLocationField,
-                              onFieldSubmitted: (_) => FocusScope.of(context)
-                                  .requestFocus(_passwordFocus),
-                            ),
-                          ),
-                        ],
+                      CountryPickerField(
+                        selectedCountryCode: _countryCode,
+                        onCountrySelected: (code) {
+                          setState(() {
+                            _countryCode = code;
+                            _governorateId = null;
+                            _regionController.clear();
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      GovernorateAutocompleteField(
+                        countryCode: _countryCode,
+                        role: _role,
+                        selectedGovernorateId: _governorateId,
+                        regionController: _regionController,
+                        onGovernorateChanged: (id) {
+                          setState(() => _governorateId = id);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      CsTextField(
+                        controller: _cityController,
+                        focusNode: _cityFocus,
+                        labelText: AppStrings.cityLabel,
+                        hintText: AppStrings.cityHint,
+                        textInputAction: TextInputAction.next,
+                        prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
+                        validator: Validators.validateCity,
+                        onFieldSubmitted: (_) => FocusScope.of(context)
+                            .requestFocus(_passwordFocus),
                       ),
                       const SizedBox(height: 16),
                       CsDropdown<String>(

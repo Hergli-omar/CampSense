@@ -12,6 +12,8 @@ class User {
   final String? phone;
   final String? birthDate; // ISO-8601 date string (e.g. YYYY-MM-DD)
   final String? country;
+  final String? governorateId;
+  final String? region;
   final String? city;
   final String? profilePhotoPath;
   final String? emergencyContactName;
@@ -30,6 +32,8 @@ class User {
     this.phone,
     this.birthDate,
     this.country,
+    this.governorateId,
+    this.region,
     this.city,
     this.profilePhotoPath,
     this.emergencyContactName,
@@ -89,6 +93,8 @@ class User {
       'phone': phone,
       'birth_date': birthDate,
       'country': country,
+      'governorate_id': governorateId,
+      'region': region,
       'city': city,
       'profile_photo_path': profilePhotoPath,
       'emergency_contact_name': emergencyContactName,
@@ -115,6 +121,8 @@ class User {
       phone: map['phone'] as String?,
       birthDate: map['birth_date'] as String?,
       country: map['country'] as String?,
+      governorateId: map['governorate_id'] as String?,
+      region: map['region'] as String?,
       city: map['city'] as String?,
       profilePhotoPath: map['profile_photo_path'] as String?,
       emergencyContactName: map['emergency_contact_name'] as String?,
@@ -136,6 +144,10 @@ class User {
     String? phone,
     String? birthDate,
     String? country,
+    String? governorateId,
+    bool clearGovernorateId = false,
+    String? region,
+    bool clearRegion = false,
     String? city,
     String? profilePhotoPath,
     bool clearProfilePhoto = false,
@@ -155,6 +167,9 @@ class User {
       phone: phone ?? this.phone,
       birthDate: birthDate ?? this.birthDate,
       country: country ?? this.country,
+      governorateId:
+          clearGovernorateId ? null : (governorateId ?? this.governorateId),
+      region: clearRegion ? null : (region ?? this.region),
       city: city ?? this.city,
       profilePhotoPath:
           clearProfilePhoto ? null : (profilePhotoPath ?? this.profilePhotoPath),

@@ -29,6 +29,8 @@ class UserSchema implements ModuleSchema {
         phone TEXT,
         birth_date TEXT,
         country TEXT,
+        governorate_id TEXT,
+        region TEXT,
         city TEXT,
         profile_photo_path TEXT,
         emergency_contact_name TEXT,
@@ -59,6 +61,10 @@ class UserSchema implements ModuleSchema {
       await _addColumnIfMissing(db, 'users', 'country', 'TEXT');
       await _addColumnIfMissing(db, 'users', 'city', 'TEXT');
       await _addColumnIfMissing(db, 'users', 'profile_photo_path', 'TEXT');
+    }
+    if (oldVersion < 3) {
+      await _addColumnIfMissing(db, 'users', 'governorate_id', 'TEXT');
+      await _addColumnIfMissing(db, 'users', 'region', 'TEXT');
     }
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../../../core/constants/location_data.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format_fr.dart';
@@ -15,6 +16,8 @@ import '../../../core/widgets/cs_screen_header.dart';
 import '../../../core/widgets/cs_text_field.dart';
 import '../providers/auth_provider.dart';
 import '../providers/user_provider.dart';
+import '../widgets/country_picker_field.dart';
+import '../widgets/governorate_autocomplete_field.dart';
 import '../widgets/profile_photo_picker.dart';
 
 /// Screen allowing the camper to update personal details, emergency contact,
@@ -34,7 +37,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _emailController;
   late TextEditingController _phoneController;
   late TextEditingController _birthDateController;
-  late TextEditingController _countryController;
+  late TextEditingController _regionController;
   late TextEditingController _cityController;
   late TextEditingController _emergencyNameController;
   late TextEditingController _emergencyPhoneController;
@@ -45,6 +48,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   late String _role;
   late String _experienceLevel;
+  late String _countryCode;
+  String? _governorateId;
   DateTime? _birthDate;
   String? _profilePhotoPath;
 
@@ -70,7 +75,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _birthDateController = TextEditingController(
       text: _birthDate != null ? DateFormatFr.formatShort(_birthDate!) : '',
     );
-    _countryController = TextEditingController(text: user.country ?? '');
+    _countryCode = LocationData.findCountryByCode(user.country)?.code ??
+        LocationData.defaultCountryCode;
+    _governorateId = user.governorateId;
+    _regionController = TextEditingController(text: user.region ?? '');
     _cityController = TextEditingController(text: user.city ?? '');
     _emergencyNameController =
         TextEditingController(text: user.emergencyContactName ?? '');
@@ -83,7 +91,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _fullNameController.addListener(_checkProfileDirty);
     _emailController.addListener(_checkProfileDirty);
     _phoneController.addListener(_checkProfileDirty);
-    _countryController.addListener(_checkProfileDirty);
+    _regionController.addListener(_checkProfileDirty);
     _cityController.addListener(_checkProfileDirty);
     _emergencyNameController.addListener(_checkProfileDirty);
     _emergencyPhoneController.addListener(_checkProfileDirty);
@@ -103,7 +111,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _emailController.text != user.email ||
         _phoneController.text != (user.phone ?? '') ||
         currentBirthIso != user.birthDate ||
-        _countryController.text != (user.country ?? '') ||
+        _countryCode != (user.country ?? LocationData.defaultCountryCode) ||
+        _governorateId != user.governorateId ||
+        _regionController.text != (user.region ?? '') ||
         _cityController.text != (user.city ?? '') ||
         _profilePhotoPath != user.profilePhotoPath ||
         _emergencyNameController.text != (user.emergencyContactName ?? '') ||
@@ -131,7 +141,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _emailController.dispose();
     _phoneController.dispose();
     _birthDateController.dispose();
-    _countryController.dispose();
+    _regionController.dispose();
     _cityController.dispose();
     _emergencyNameController.dispose();
     _emergencyPhoneController.dispose();
@@ -181,8 +191,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ? Validators.cleanTunisianPhone(_phoneController.text)
             : null,
         birthDate: _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null,
-        country: _countryController.text,
-        city: _cityController.text,
+        country: _countryCode,
+        governorateId: _countryCode == LocationData.defaultCountryCode
+            ? _governorateId
+            : null,
+        clearGovernorateId: _countryCode != LocationData.defaultCountryCode ||
+            _governorateId == null,
+        region: _countryCode != LocationData.defaultCountryCode
+            ? _regionController.text
+            : null,
+        clearRegion: _countryCode == LocationData.defaultCountryCode ||
+            _regionController.text.trim().isEmpty,
+        city: _cityController.text.trim(),
         profilePhotoPath: _profilePhotoPath,
         clearProfilePhoto: _profilePhotoPath == null,
         emergencyContactName: _emergencyNameController.text,
@@ -378,33 +398,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               : Validators.validateAdultBirthDate(_birthDate),
                         ),
                         const SizedBox(height: 16),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: CsTextField(
-                                controller: _countryController,
-                                labelText: AppStrings.countryLabel,
-                                hintText: AppStrings.countryHint,
-                                prefixIcon: const Icon(Icons.public_outlined, size: 20),
-                                validator: (v) => (v == null || v.trim().isEmpty)
-                                    ? null
-                                    : Validators.validateLocationField(v),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: CsTextField(
-                                controller: _cityController,
-                                labelText: AppStrings.cityLabel,
-                                hintText: AppStrings.cityHint,
-                                prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
-                                validator: (v) => (v == null || v.trim().isEmpty)
-                                    ? null
-                                    : Validators.validateLocationField(v),
-                              ),
-                            ),
-                          ],
+                        CountryPickerField(
+                          selectedCountryCode: _countryCode,
+                          onCountrySelected: (code) {
+                            setState(() {
+                              _countryCode = code;
+                              _governorateId = null;
+                              _regionController.clear();
+                              _checkProfileDirty();
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        GovernorateAutocompleteField(
+                          countryCode: _countryCode,
+                          role: _role,
+                          selectedGovernorateId: _governorateId,
+                          regionController: _regionController,
+                          onGovernorateChanged: (id) {
+                            setState(() => _governorateId = id);
+                            _checkProfileDirty();
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        CsTextField(
+                          controller: _cityController,
+                          labelText: AppStrings.cityLabel,
+                          hintText: AppStrings.cityHint,
+                          prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
+                          validator: Validators.validateCity,
                         ),
                         const SizedBox(height: 16),
                         // Role selection

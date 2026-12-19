@@ -63,7 +63,12 @@ class UserStrings {
   static const String birthDateLabel = 'Date de naissance';
   static const String birthDateHint = 'Sélectionner votre date de naissance';
   static const String countryLabel = 'Pays';
-  static const String countryHint = 'Ex. Tunisie';
+  static const String countryHint = 'Rechercher un pays...';
+  static const String governorateLabel = 'Gouvernorat';
+  static const String governorateHint = 'Ex. Tunis, Sousse, Béja...';
+  static const String regionLabel = 'Région / État (optionnel)';
+  static const String regionRequiredLabel = 'Région / État';
+  static const String regionHint = 'Ex. Île-de-France, Québec...';
   static const String cityLabel = 'Ville';
   static const String cityHint = 'Ex. Tunis';
   static const String profilePhotoSection = 'Photo de profil (optionnel)';
@@ -218,6 +223,16 @@ class UserStrings {
       'Vous devez avoir au moins 18 ans pour créer un compte';
   static const String errLocationTooShort =
       'Veuillez saisir au moins 2 caractères';
+  static const String errInvalidCountry =
+      'Veuillez choisir un pays dans la liste';
+  static const String errInvalidGovernorate =
+      'Veuillez choisir un gouvernorat dans la liste';
+  static const String errCityLength =
+      'La ville doit contenir entre 2 et 100 caractères';
+  static const String errCityOnlyDigitsOrSymbols =
+      'La ville ne peut pas contenir uniquement des chiffres ou des symboles';
+  static const String errDangerousCharacters =
+      'Caractères non autorisés détectés (<, > ou script)';
   static const String errStayEndDateBeforeStart =
       'La date de fin doit être postérieure à la date de début';
 

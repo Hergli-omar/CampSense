@@ -110,6 +110,10 @@ class UserProvider with ChangeNotifier {
     String? phone,
     String? birthDate,
     String? country,
+    String? governorateId,
+    bool clearGovernorateId = false,
+    String? region,
+    bool clearRegion = false,
     String? city,
     String? profilePhotoPath,
     bool clearProfilePhoto = false,
@@ -129,7 +133,15 @@ class UserProvider with ChangeNotifier {
       experienceLevel: experienceLevel,
       phone: phone?.trim().isNotEmpty == true ? phone!.trim() : null,
       birthDate: birthDate?.trim().isNotEmpty == true ? birthDate!.trim() : null,
-      country: country?.trim().isNotEmpty == true ? country!.trim() : null,
+      country: country?.trim().isNotEmpty == true
+          ? country!.trim().toUpperCase()
+          : null,
+      governorateId: governorateId?.trim().isNotEmpty == true
+          ? governorateId!.trim()
+          : null,
+      clearGovernorateId: clearGovernorateId,
+      region: region?.trim().isNotEmpty == true ? region!.trim() : null,
+      clearRegion: clearRegion,
       city: city?.trim().isNotEmpty == true ? city!.trim() : null,
       profilePhotoPath: profilePhotoPath,
       clearProfilePhoto: clearProfilePhoto,
