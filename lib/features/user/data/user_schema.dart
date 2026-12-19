@@ -26,6 +26,11 @@ class UserSchema implements ModuleSchema {
         salt TEXT NOT NULL,
         role TEXT NOT NULL,
         experience_level TEXT NOT NULL,
+        phone TEXT,
+        birth_date TEXT,
+        country TEXT,
+        city TEXT,
+        profile_photo_path TEXT,
         emergency_contact_name TEXT,
         emergency_contact_phone TEXT,
         created_at TEXT NOT NULL,
@@ -48,6 +53,25 @@ class UserSchema implements ModuleSchema {
 
   @override
   Future<void> onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Gérer ici les futures migrations propres aux tables users et stays
+    if (oldVersion < 2) {
+      await _addColumnIfMissing(db, 'users', 'phone', 'TEXT');
+      await _addColumnIfMissing(db, 'users', 'birth_date', 'TEXT');
+      await _addColumnIfMissing(db, 'users', 'country', 'TEXT');
+      await _addColumnIfMissing(db, 'users', 'city', 'TEXT');
+      await _addColumnIfMissing(db, 'users', 'profile_photo_path', 'TEXT');
+    }
+  }
+
+  Future<void> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String type,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    final exists = columns.any((col) => col['name'] == column);
+    if (!exists) {
+      await db.execute('ALTER TABLE $table ADD COLUMN $column $type');
+    }
   }
 }

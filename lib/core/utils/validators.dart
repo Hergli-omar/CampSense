@@ -10,10 +10,6 @@ enum PasswordStrength {
 class Validators {
   Validators._();
 
-  static final RegExp _emailRegex = RegExp(
-    r'^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$',
-  );
-
   /// Validates full name: must have at least 3 characters.
   static String? validateFullName(String? value) {
     if (value == null || value.trim().length < 3) {
@@ -22,14 +18,60 @@ class Validators {
     return null;
   }
 
-  /// Validates email address format.
+  /// Validates required short text fields like country or city.
+  static String? validateLocationField(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return AppStrings.errFieldRequired;
+    }
+    if (value.trim().length < 2) {
+      return AppStrings.errLocationTooShort;
+    }
+    return null;
+  }
+
+  /// Validates email address format:
+  /// - Trims leading/trailing spaces
+  /// - Rejects internal spaces
+  /// - Exactly one '@' with non-empty local and domain parts
+  /// - Domain contains at least one '.' and a final extension of >= 2 letters
   static String? validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
       return AppStrings.errFieldRequired;
     }
-    if (!_emailRegex.hasMatch(value.trim())) {
+
+    final trimmed = value.trim();
+    if (RegExp(r'\s').hasMatch(trimmed)) {
+      return AppStrings.errEmailSpaces;
+    }
+
+    final parts = trimmed.split('@');
+    if (parts.length != 2) {
       return AppStrings.errInvalidEmail;
     }
+
+    final local = parts[0];
+    final domain = parts[1];
+    if (local.isEmpty || domain.isEmpty || !domain.contains('.')) {
+      return AppStrings.errInvalidEmail;
+    }
+
+    final domainLabels = domain.split('.');
+    if (domainLabels.any((label) => label.isEmpty)) {
+      return AppStrings.errInvalidEmail;
+    }
+
+    final tld = domainLabels.last;
+    if (!RegExp(r'^[A-Za-z]{2,}$').hasMatch(tld)) {
+      return AppStrings.errInvalidEmail;
+    }
+
+    final validEmail = RegExp(
+      r'^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$',
+    );
+    if (!validEmail.hasMatch(trimmed)) {
+      return AppStrings.errInvalidEmail;
+    }
+
     return null;
   }
 
@@ -59,21 +101,93 @@ class Validators {
     return null;
   }
 
-  /// Validates optional phone number: 8 to 15 digits, spaces and leading '+' permitted.
-  static String? validatePhone(String? value) {
+  /// Cleans a Tunisian phone number:
+  /// - Removes spaces and hyphens
+  /// - Strips leading +216 or 00216 prefix if present
+  static String cleanTunisianPhone(String raw) {
+    var cleaned = raw.trim().replaceAll(RegExp(r'[\s\-]'), '');
+    if (cleaned.startsWith('+216')) {
+      cleaned = cleaned.substring(4);
+    } else if (cleaned.startsWith('00216')) {
+      cleaned = cleaned.substring(5);
+    }
+    return cleaned;
+  }
+
+  /// Validates Tunisian phone numbers (8 digits: mobile 2/4/5/9 or landline 7):
+  /// - Cleans spaces, hyphens, and +216 / 00216 prefix
+  /// - Digits only, exact length 8
+  /// - Starts with 2, 4, 5, 7, or 9
+  /// - Rejects identical digits (00000000, 11111111...)
+  /// - Rejects obvious sequences (12345678, 87654321, ...)
+  /// - Rejects repeated patterns (12121212, 98989898, 12341234...)
+  static String? validatePhone(String? value, {bool required = false}) {
     if (value == null || value.trim().isEmpty) {
-      return null; // Optional
+      return required ? AppStrings.errFieldRequired : null;
     }
-    final cleaned = value.trim();
-    // Allow optional '+' at start, then digits, spaces, and hyphens
-    final validChars = RegExp(r'^\+?[0-9\s\-]+$');
-    if (!validChars.hasMatch(cleaned)) {
+
+    final cleaned = cleanTunisianPhone(value);
+
+    // Digits only and exact length 8
+    if (!RegExp(r'^[0-9]{8}$').hasMatch(cleaned)) {
       return AppStrings.errInvalidPhone;
     }
-    // Count only digits
-    final digitCount = cleaned.replaceAll(RegExp(r'\D'), '').length;
-    if (digitCount < 8 || digitCount > 15) {
+
+    // Valid Tunisian prefixes: 2, 4, 5, 9 (mobile) or 7 (landline)
+    if (!RegExp(r'^[24579]').hasMatch(cleaned)) {
       return AppStrings.errInvalidPhone;
+    }
+
+    // Reject all identical digits (e.g. 22222222, 99999999)
+    if (RegExp(r'^(\d)\1{7}$').hasMatch(cleaned)) {
+      return AppStrings.errInvalidPhonePattern;
+    }
+
+    // Reject repeated 2-digit or 4-digit patterns (e.g. 21212121, 98989898, 20202020, 23452345)
+    if (RegExp(r'^(\d{2})\1{3}$').hasMatch(cleaned) ||
+        RegExp(r'^(\d{4})\1$').hasMatch(cleaned)) {
+      return AppStrings.errInvalidPhonePattern;
+    }
+
+    // Reject ascending or descending consecutive sequences (e.g. 23456789, 98765432)
+    if (_isConsecutiveSequence(cleaned)) {
+      return AppStrings.errInvalidPhonePattern;
+    }
+
+    return null;
+  }
+
+  static bool _isConsecutiveSequence(String digits) {
+    var ascending = true;
+    var descending = true;
+    for (var i = 1; i < digits.length; i++) {
+      final prev = digits.codeUnitAt(i - 1);
+      final curr = digits.codeUnitAt(i);
+      if (curr - prev != 1) ascending = false;
+      if (prev - curr != 1) descending = false;
+    }
+    return ascending || descending;
+  }
+
+  /// Validates that the user is at least 18 years old.
+  static String? validateAdultBirthDate(DateTime? birthDate, {DateTime? now}) {
+    if (birthDate == null) {
+      return AppStrings.errFieldRequired;
+    }
+
+    final today = now ?? DateTime.now();
+    if (birthDate.isAfter(today)) {
+      return AppStrings.errUnder18;
+    }
+
+    var age = today.year - birthDate.year;
+    if (today.month < birthDate.month ||
+        (today.month == birthDate.month && today.day < birthDate.day)) {
+      age--;
+    }
+
+    if (age < 18) {
+      return AppStrings.errUnder18;
     }
     return null;
   }

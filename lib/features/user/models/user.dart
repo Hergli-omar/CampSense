@@ -9,6 +9,11 @@ class User {
   final String salt;
   final String role; // 'camper' | 'organizer'
   final String experienceLevel; // 'beginner' | 'intermediate' | 'advanced'
+  final String? phone;
+  final String? birthDate; // ISO-8601 date string (e.g. YYYY-MM-DD)
+  final String? country;
+  final String? city;
+  final String? profilePhotoPath;
   final String? emergencyContactName;
   final String? emergencyContactPhone;
   final String createdAt;
@@ -22,6 +27,11 @@ class User {
     required this.salt,
     required this.role,
     required this.experienceLevel,
+    this.phone,
+    this.birthDate,
+    this.country,
+    this.city,
+    this.profilePhotoPath,
     this.emergencyContactName,
     this.emergencyContactPhone,
     required this.createdAt,
@@ -76,6 +86,11 @@ class User {
       'salt': salt,
       'role': role,
       'experience_level': experienceLevel,
+      'phone': phone,
+      'birth_date': birthDate,
+      'country': country,
+      'city': city,
+      'profile_photo_path': profilePhotoPath,
       'emergency_contact_name': emergencyContactName,
       'emergency_contact_phone': emergencyContactPhone,
       'created_at': createdAt,
@@ -97,6 +112,11 @@ class User {
       salt: map['salt'] as String,
       role: map['role'] as String,
       experienceLevel: map['experience_level'] as String,
+      phone: map['phone'] as String?,
+      birthDate: map['birth_date'] as String?,
+      country: map['country'] as String?,
+      city: map['city'] as String?,
+      profilePhotoPath: map['profile_photo_path'] as String?,
       emergencyContactName: map['emergency_contact_name'] as String?,
       emergencyContactPhone: map['emergency_contact_phone'] as String?,
       createdAt: map['created_at'] as String,
@@ -113,6 +133,11 @@ class User {
     String? salt,
     String? role,
     String? experienceLevel,
+    String? phone,
+    String? birthDate,
+    String? country,
+    String? city,
+    String? profilePhotoPath,
     String? emergencyContactName,
     String? emergencyContactPhone,
     String? createdAt,
@@ -126,6 +151,11 @@ class User {
       salt: salt ?? this.salt,
       role: role ?? this.role,
       experienceLevel: experienceLevel ?? this.experienceLevel,
+      phone: phone ?? this.phone,
+      birthDate: birthDate ?? this.birthDate,
+      country: country ?? this.country,
+      city: city ?? this.city,
+      profilePhotoPath: profilePhotoPath ?? this.profilePhotoPath,
       emergencyContactName: emergencyContactName ?? this.emergencyContactName,
       emergencyContactPhone: emergencyContactPhone ?? this.emergencyContactPhone,
       createdAt: createdAt ?? this.createdAt,

@@ -58,13 +58,27 @@ class UserStrings {
   static const String confirmPasswordHint = 'Retapez votre mot de passe';
   static const String fullNameLabel = 'Nom complet';
   static const String fullNameHint = 'Prénom et nom';
+  static const String phoneLabel = 'Numéro de téléphone';
+  static const String phoneHint = 'Ex. 22 332 751';
+  static const String birthDateLabel = 'Date de naissance';
+  static const String birthDateHint = 'Sélectionner votre date de naissance';
+  static const String countryLabel = 'Pays';
+  static const String countryHint = 'Ex. Tunisie';
+  static const String cityLabel = 'Ville';
+  static const String cityHint = 'Ex. Tunis';
+  static const String profilePhotoSection = 'Photo de profil (optionnel)';
+  static const String choosePhotoButton = 'Choisir une photo';
+  static const String changePhotoButton = 'Changer la photo';
+  static const String removePhotoButton = 'Retirer';
+  static const String photoSourceGallery = 'Depuis la galerie';
+  static const String photoSourceCamera = 'Prendre une photo';
   static const String roleLabel = 'Votre rôle';
 
   static const String emergencyContactSection = "Contact d'urgence (optionnel)";
   static const String emergencyContactNameLabel = 'Nom du contact';
   static const String emergencyContactNameHint = 'Ex. Jean Dupont';
   static const String emergencyContactPhoneLabel = 'Téléphone du contact';
-  static const String emergencyContactPhoneHint = 'Ex. 06 00 00 00 27';
+  static const String emergencyContactPhoneHint = 'Ex. 22 332 751';
   static const String termsAcceptance =
       "J'accepte les conditions générales et la politique de confidentialité";
   static const String termsRequiredError =
@@ -189,13 +203,21 @@ class UserStrings {
   static const String errNameTooShort =
       'Le nom doit comporter au moins 3 caractères';
   static const String errInvalidEmail =
-      'Veuillez saisir une adresse email valide';
+      'Veuillez saisir une adresse email valide (ex. nom@domaine.tn)';
+  static const String errEmailSpaces =
+      "L'adresse email ne doit pas contenir d'espaces";
   static const String errPasswordTooShort =
       'Le mot de passe doit comporter au moins 8 caractères, dont une lettre et un chiffre';
   static const String errPasswordsDoNotMatch =
       'Les mots de passe ne correspondent pas';
   static const String errInvalidPhone =
-      'Numéro invalide (8 à 15 chiffres, indicatif + et espaces autorisés)';
+      'Numéro tunisien invalide (8 chiffres commençant par 2, 4, 5, 7 ou 9)';
+  static const String errInvalidPhonePattern =
+      'Ce numéro est refusé (chiffres identiques, suite ou motif répété)';
+  static const String errUnder18 =
+      'Vous devez avoir au moins 18 ans pour créer un compte';
+  static const String errLocationTooShort =
+      'Veuillez saisir au moins 2 caractères';
   static const String errStayEndDateBeforeStart =
       'La date de fin doit être postérieure à la date de début';
 
