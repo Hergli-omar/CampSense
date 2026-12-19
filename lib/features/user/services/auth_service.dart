@@ -134,6 +134,11 @@ class AuthService {
     required String password,
     required String role,
     required String experienceLevel,
+    String? phone,
+    String? birthDate,
+    String? country,
+    String? city,
+    String? profilePhotoPath,
     String? emergencyContactName,
     String? emergencyContactPhone,
   }) async {
@@ -154,6 +159,13 @@ class AuthService {
       salt: salt,
       role: role,
       experienceLevel: experienceLevel,
+      phone: phone?.trim().isNotEmpty == true ? phone!.trim() : null,
+      birthDate: birthDate?.trim().isNotEmpty == true ? birthDate!.trim() : null,
+      country: country?.trim().isNotEmpty == true ? country!.trim() : null,
+      city: city?.trim().isNotEmpty == true ? city!.trim() : null,
+      profilePhotoPath: profilePhotoPath?.trim().isNotEmpty == true
+          ? profilePhotoPath!.trim()
+          : null,
       emergencyContactName: emergencyContactName?.trim().isNotEmpty == true
           ? emergencyContactName!.trim()
           : null,

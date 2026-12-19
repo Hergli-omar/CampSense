@@ -17,6 +17,8 @@ class CsTextField extends StatelessWidget {
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
   final bool enabled;
+  final bool readOnly;
+  final VoidCallback? onTap;
   final int maxLines;
   final FocusNode? focusNode;
 
@@ -38,9 +40,11 @@ class CsTextField extends StatelessWidget {
     this.validator,
     this.onChanged,
     this.enabled = true,
+    this.readOnly = false,
+    this.onTap,
     this.maxLines = 1,
     this.focusNode,
-  })  : labelText = labelText ?? label,
+  }) : labelText = labelText ?? label,
         hintText = hintText ?? hint,
         prefixIcon = prefixIcon is IconData
             ? Icon(prefixIcon, size: 20)
@@ -72,6 +76,8 @@ class CsTextField extends StatelessWidget {
           validator: validator,
           onChanged: onChanged,
           enabled: enabled,
+          readOnly: readOnly,
+          onTap: onTap,
           maxLines: maxLines,
           style: GoogleFonts.inter(fontSize: 15),
           decoration: InputDecoration(

@@ -138,6 +138,7 @@ class User {
     String? country,
     String? city,
     String? profilePhotoPath,
+    bool clearProfilePhoto = false,
     String? emergencyContactName,
     String? emergencyContactPhone,
     String? createdAt,
@@ -155,7 +156,8 @@ class User {
       birthDate: birthDate ?? this.birthDate,
       country: country ?? this.country,
       city: city ?? this.city,
-      profilePhotoPath: profilePhotoPath ?? this.profilePhotoPath,
+      profilePhotoPath:
+          clearProfilePhoto ? null : (profilePhotoPath ?? this.profilePhotoPath),
       emergencyContactName: emergencyContactName ?? this.emergencyContactName,
       emergencyContactPhone: emergencyContactPhone ?? this.emergencyContactPhone,
       createdAt: createdAt ?? this.createdAt,

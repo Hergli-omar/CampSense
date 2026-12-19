@@ -6,6 +6,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/theme_x.dart';
 import '../features/user/providers/auth_provider.dart';
 import '../features/user/screens/profile_screen.dart';
+import '../features/user/widgets/user_avatar.dart';
 import 'module_placeholder_screen.dart';
 import 'shell_tab.dart';
 
@@ -212,26 +213,13 @@ class _AppShellState extends State<AppShell> {
           InkWell(
             onTap: _openProfile,
             borderRadius: BorderRadius.circular(999),
-            child: Container(
-              width: 38,
-              height: 38,
-              margin: const EdgeInsets.only(right: 16),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.darkTile : AppColors.lightTile,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isDark ? AppColors.darkCardBorder : AppColors.lightCardBorder,
-                  width: 1.2,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                user?.initials ?? 'CS',
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: primaryColor,
-                ),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 16),
+              child: UserAvatar(
+                initials: user?.initials ?? 'CS',
+                photoPath: user?.profilePhotoPath,
+                radius: 19,
+                fontSize: 14,
               ),
             ),
           ),

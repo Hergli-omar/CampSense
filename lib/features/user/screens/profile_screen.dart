@@ -19,6 +19,7 @@ import '../providers/user_provider.dart';
 import '../widgets/ambient_light_card.dart';
 import '../widgets/emergency_contact_card.dart';
 import '../widgets/stay_tile.dart';
+import '../widgets/user_avatar.dart';
 
 /// Profile screen displaying identity, emergency contact, stays history,
 /// ambient light settings, and account management actions.
@@ -265,32 +266,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               CsCard(
                 child: Row(
                   children: [
-                    // Avatar circle with initials
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: isDark ? AppColors.darkTile : AppColors.lightTile,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? AppColors.darkCardBorder
-                              : AppColors.lightCardBorder,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          user.initials,
-                          style: GoogleFonts.inter(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.darkPrimary
-                                : AppColors.lightPrimary,
-                          ),
-                        ),
-                      ),
+                    // Avatar circle (photo if selected, otherwise initials)
+                    UserAvatar(
+                      initials: user.initials,
+                      photoPath: user.profilePhotoPath,
+                      radius: 32,
+                      fontSize: 22,
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -337,17 +318,106 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     : AppColors.lightTextSecondary,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                '${AppStrings.registeredSince} ${DateFormatFr.formatMemberSince(memberSince)}',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.lightTextSecondary,
+                              Expanded(
+                                child: Text(
+                                  '${AppStrings.registeredSince} ${DateFormatFr.formatMemberSince(memberSince)}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.lightTextSecondary,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
+                          if (user.phone != null && user.phone!.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.phone_outlined,
+                                  size: 14,
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.lightTextSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    user.phone!,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.lightTextSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if ((user.city != null && user.city!.isNotEmpty) ||
+                              (user.country != null && user.country!.isNotEmpty)) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_outlined,
+                                  size: 14,
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.lightTextSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    [user.city, user.country]
+                                        .where((e) => e != null && e.isNotEmpty)
+                                        .join(', '),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.lightTextSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (user.birthDate != null && user.birthDate!.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.cake_outlined,
+                                  size: 14,
+                                  color: isDark
+                                      ? AppColors.darkTextSecondary
+                                      : AppColors.lightTextSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    DateFormatFr.formatShort(
+                                      DateFormatFr.parseIso(user.birthDate!),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.lightTextSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),

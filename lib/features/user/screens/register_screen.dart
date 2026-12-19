@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/date_format_fr.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_card.dart';
@@ -10,6 +11,7 @@ import '../../../core/widgets/cs_dropdown.dart';
 import '../../../core/widgets/cs_screen_header.dart';
 import '../../../core/widgets/cs_text_field.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/profile_photo_picker.dart';
 
 /// Registration screen with segmented role selector, experience dropdown,
 /// password strength indicator, emergency contact inputs, and terms checkbox.
@@ -25,12 +27,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _birthDateController = TextEditingController();
+  final _countryController = TextEditingController(text: 'Tunisie');
+  final _cityController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _emergencyNameController = TextEditingController();
   final _emergencyPhoneController = TextEditingController();
 
   final _emailFocus = FocusNode();
+  final _phoneFocus = FocusNode();
+  final _countryFocus = FocusNode();
+  final _cityFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _confirmFocus = FocusNode();
   final _emergencyNameFocus = FocusNode();
@@ -38,6 +47,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String _role = 'camper'; // 'camper' | 'organizer'
   String _experienceLevel = 'intermediate'; // 'beginner' | 'intermediate' | 'advanced'
+  DateTime? _birthDate;
+  String? _profilePhotoPath;
   bool _acceptedTerms = false;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
@@ -63,16 +74,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _passwordController.removeListener(_updatePasswordStrength);
     _fullNameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
+    _birthDateController.dispose();
+    _countryController.dispose();
+    _cityController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _emergencyNameController.dispose();
     _emergencyPhoneController.dispose();
     _emailFocus.dispose();
+    _phoneFocus.dispose();
+    _countryFocus.dispose();
+    _cityFocus.dispose();
     _passwordFocus.dispose();
     _confirmFocus.dispose();
     _emergencyNameFocus.dispose();
     _emergencyPhoneFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final initial = _birthDate ?? DateTime(now.year - 20, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1920),
+      lastDate: now,
+      locale: const Locale('fr', 'FR'),
+    );
+    if (picked != null) {
+      setState(() {
+        _birthDate = picked;
+        _birthDateController.text = DateFormatFr.formatShort(picked);
+      });
+    }
   }
 
   Future<void> _handleRegister() async {
@@ -91,8 +127,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       password: _passwordController.text,
       role: _role,
       experienceLevel: _experienceLevel,
+      phone: Validators.cleanTunisianPhone(_phoneController.text),
+      birthDate: _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null,
+      country: _countryController.text,
+      city: _cityController.text,
+      profilePhotoPath: _profilePhotoPath,
       emergencyContactName: _emergencyNameController.text,
-      emergencyContactPhone: _emergencyPhoneController.text,
+      emergencyContactPhone: _emergencyPhoneController.text.trim().isNotEmpty
+          ? Validators.cleanTunisianPhone(_emergencyPhoneController.text)
+          : null,
     );
 
     if (!mounted) return;
@@ -188,6 +231,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 20),
 
+                // Optional Profile Photo Picker
+                ProfilePhotoPicker(
+                  initials: _fullNameController.text.trim().isNotEmpty
+                      ? _fullNameController.text.trim()[0].toUpperCase()
+                      : 'CS',
+                  photoPath: _profilePhotoPath,
+                  onPhotoChanged: (path) =>
+                      setState(() => _profilePhotoPath = path),
+                ),
+                const SizedBox(height: 16),
+
                 // Main Info Card
                 CsCard(
                   child: Column(
@@ -214,7 +268,66 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         prefixIcon: const Icon(Icons.email_outlined, size: 20),
                         validator: Validators.validateEmail,
                         onFieldSubmitted: (_) =>
-                            FocusScope.of(context).requestFocus(_passwordFocus),
+                            FocusScope.of(context).requestFocus(_phoneFocus),
+                      ),
+                      const SizedBox(height: 16),
+                      CsTextField(
+                        controller: _phoneController,
+                        focusNode: _phoneFocus,
+                        labelText: AppStrings.phoneLabel,
+                        hintText: AppStrings.phoneHint,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        prefixIcon: const Icon(Icons.phone_outlined, size: 20),
+                        validator: (v) =>
+                            Validators.validatePhone(v, required: true),
+                        onFieldSubmitted: (_) =>
+                            FocusScope.of(context).requestFocus(_countryFocus),
+                      ),
+                      const SizedBox(height: 16),
+                      CsTextField(
+                        controller: _birthDateController,
+                        labelText: AppStrings.birthDateLabel,
+                        hintText: AppStrings.birthDateHint,
+                        readOnly: true,
+                        onTap: _pickBirthDate,
+                        prefixIcon: const Icon(Icons.cake_outlined, size: 20),
+                        suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                        validator: (_) =>
+                            Validators.validateAdultBirthDate(_birthDate),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: CsTextField(
+                              controller: _countryController,
+                              focusNode: _countryFocus,
+                              labelText: AppStrings.countryLabel,
+                              hintText: AppStrings.countryHint,
+                              textInputAction: TextInputAction.next,
+                              prefixIcon: const Icon(Icons.public_outlined, size: 20),
+                              validator: Validators.validateLocationField,
+                              onFieldSubmitted: (_) =>
+                                  FocusScope.of(context).requestFocus(_cityFocus),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: CsTextField(
+                              controller: _cityController,
+                              focusNode: _cityFocus,
+                              labelText: AppStrings.cityLabel,
+                              hintText: AppStrings.cityHint,
+                              textInputAction: TextInputAction.next,
+                              prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
+                              validator: Validators.validateLocationField,
+                              onFieldSubmitted: (_) => FocusScope.of(context)
+                                  .requestFocus(_passwordFocus),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
                       CsDropdown<String>(

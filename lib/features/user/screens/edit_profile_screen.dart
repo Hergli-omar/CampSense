@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/date_format_fr.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_button_secondary.dart';
@@ -14,6 +15,7 @@ import '../../../core/widgets/cs_screen_header.dart';
 import '../../../core/widgets/cs_text_field.dart';
 import '../providers/auth_provider.dart';
 import '../providers/user_provider.dart';
+import '../widgets/profile_photo_picker.dart';
 
 /// Screen allowing the camper to update personal details, emergency contact,
 /// or change password with identity verification.
@@ -30,6 +32,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   late TextEditingController _fullNameController;
   late TextEditingController _emailController;
+  late TextEditingController _phoneController;
+  late TextEditingController _birthDateController;
+  late TextEditingController _countryController;
+  late TextEditingController _cityController;
   late TextEditingController _emergencyNameController;
   late TextEditingController _emergencyPhoneController;
 
@@ -39,6 +45,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   late String _role;
   late String _experienceLevel;
+  DateTime? _birthDate;
+  String? _profilePhotoPath;
 
   bool _obscureCurrent = true;
   bool _obscureNew = true;
@@ -55,15 +63,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = context.read<AuthProvider>().currentUser!;
     _fullNameController = TextEditingController(text: user.fullName);
     _emailController = TextEditingController(text: user.email);
+    _phoneController = TextEditingController(text: user.phone ?? '');
+    _birthDate = user.birthDate != null
+        ? DateFormatFr.parseIso(user.birthDate!)
+        : null;
+    _birthDateController = TextEditingController(
+      text: _birthDate != null ? DateFormatFr.formatShort(_birthDate!) : '',
+    );
+    _countryController = TextEditingController(text: user.country ?? '');
+    _cityController = TextEditingController(text: user.city ?? '');
     _emergencyNameController =
         TextEditingController(text: user.emergencyContactName ?? '');
     _emergencyPhoneController =
         TextEditingController(text: user.emergencyContactPhone ?? '');
     _role = user.role;
     _experienceLevel = user.experienceLevel;
+    _profilePhotoPath = user.profilePhotoPath;
 
     _fullNameController.addListener(_checkProfileDirty);
     _emailController.addListener(_checkProfileDirty);
+    _phoneController.addListener(_checkProfileDirty);
+    _countryController.addListener(_checkProfileDirty);
+    _cityController.addListener(_checkProfileDirty);
     _emergencyNameController.addListener(_checkProfileDirty);
     _emergencyPhoneController.addListener(_checkProfileDirty);
 
@@ -76,8 +97,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = context.read<AuthProvider>().currentUser;
     if (user == null) return;
 
+    final currentBirthIso =
+        _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null;
     final isChanged = _fullNameController.text != user.fullName ||
         _emailController.text != user.email ||
+        _phoneController.text != (user.phone ?? '') ||
+        currentBirthIso != user.birthDate ||
+        _countryController.text != (user.country ?? '') ||
+        _cityController.text != (user.city ?? '') ||
+        _profilePhotoPath != user.profilePhotoPath ||
         _emergencyNameController.text != (user.emergencyContactName ?? '') ||
         _emergencyPhoneController.text != (user.emergencyContactPhone ?? '') ||
         _role != user.role ||
@@ -101,12 +129,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void dispose() {
     _fullNameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
+    _birthDateController.dispose();
+    _countryController.dispose();
+    _cityController.dispose();
     _emergencyNameController.dispose();
     _emergencyPhoneController.dispose();
     _currentPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final initial = _birthDate ?? DateTime(now.year - 20, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1920),
+      lastDate: now,
+      locale: const Locale('fr', 'FR'),
+    );
+    if (picked != null) {
+      setState(() {
+        _birthDate = picked;
+        _birthDateController.text = DateFormatFr.formatShort(picked);
+        _checkProfileDirty();
+      });
+    }
   }
 
   Future<void> _handleSaveProfile() async {
@@ -126,8 +177,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         email: _emailController.text,
         role: _role,
         experienceLevel: _experienceLevel,
+        phone: _phoneController.text.trim().isNotEmpty
+            ? Validators.cleanTunisianPhone(_phoneController.text)
+            : null,
+        birthDate: _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null,
+        country: _countryController.text,
+        city: _cityController.text,
+        profilePhotoPath: _profilePhotoPath,
+        clearProfilePhoto: _profilePhotoPath == null,
         emergencyContactName: _emergencyNameController.text,
-        emergencyContactPhone: _emergencyPhoneController.text,
+        emergencyContactPhone: _emergencyPhoneController.text.trim().isNotEmpty
+            ? Validators.cleanTunisianPhone(_emergencyPhoneController.text)
+            : null,
       );
 
       authProvider.refreshCurrentUser(updated);
@@ -261,6 +322,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                // Optional Profile Photo Picker
+                ProfilePhotoPicker(
+                  initials: context.read<AuthProvider>().currentUser?.initials ?? 'CS',
+                  photoPath: _profilePhotoPath,
+                  onPhotoChanged: (path) {
+                    setState(() => _profilePhotoPath = path);
+                    _checkProfileDirty();
+                  },
+                ),
+                const SizedBox(height: 16),
+
                 Form(
                   key: _profileFormKey,
                   child: CsCard(
@@ -282,6 +354,57 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           keyboardType: TextInputType.emailAddress,
                           prefixIcon: const Icon(Icons.email_outlined, size: 20),
                           validator: Validators.validateEmail,
+                        ),
+                        const SizedBox(height: 16),
+                        CsTextField(
+                          controller: _phoneController,
+                          labelText: AppStrings.phoneLabel,
+                          hintText: AppStrings.phoneHint,
+                          keyboardType: TextInputType.phone,
+                          prefixIcon: const Icon(Icons.phone_outlined, size: 20),
+                          validator: (v) => Validators.validatePhone(v),
+                        ),
+                        const SizedBox(height: 16),
+                        CsTextField(
+                          controller: _birthDateController,
+                          labelText: AppStrings.birthDateLabel,
+                          hintText: AppStrings.birthDateHint,
+                          readOnly: true,
+                          onTap: _pickBirthDate,
+                          prefixIcon: const Icon(Icons.cake_outlined, size: 20),
+                          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                          validator: (_) => _birthDate == null
+                              ? null
+                              : Validators.validateAdultBirthDate(_birthDate),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: CsTextField(
+                                controller: _countryController,
+                                labelText: AppStrings.countryLabel,
+                                hintText: AppStrings.countryHint,
+                                prefixIcon: const Icon(Icons.public_outlined, size: 20),
+                                validator: (v) => (v == null || v.trim().isEmpty)
+                                    ? null
+                                    : Validators.validateLocationField(v),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: CsTextField(
+                                controller: _cityController,
+                                labelText: AppStrings.cityLabel,
+                                hintText: AppStrings.cityHint,
+                                prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
+                                validator: (v) => (v == null || v.trim().isEmpty)
+                                    ? null
+                                    : Validators.validateLocationField(v),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 16),
                         // Role selection

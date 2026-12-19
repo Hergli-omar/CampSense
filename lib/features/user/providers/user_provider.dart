@@ -100,13 +100,19 @@ class UserProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Updates profile details (name, email, role, experience, emergency contact).
+  /// Updates profile details (name, email, role, experience, contact, location, photo).
   Future<User> updateProfile({
     required User currentUser,
     required String fullName,
     required String email,
     required String role,
     required String experienceLevel,
+    String? phone,
+    String? birthDate,
+    String? country,
+    String? city,
+    String? profilePhotoPath,
+    bool clearProfilePhoto = false,
     String? emergencyContactName,
     String? emergencyContactPhone,
   }) async {
@@ -121,6 +127,12 @@ class UserProvider with ChangeNotifier {
       email: emailLower,
       role: role,
       experienceLevel: experienceLevel,
+      phone: phone?.trim().isNotEmpty == true ? phone!.trim() : null,
+      birthDate: birthDate?.trim().isNotEmpty == true ? birthDate!.trim() : null,
+      country: country?.trim().isNotEmpty == true ? country!.trim() : null,
+      city: city?.trim().isNotEmpty == true ? city!.trim() : null,
+      profilePhotoPath: profilePhotoPath,
+      clearProfilePhoto: clearProfilePhoto,
       emergencyContactName: emergencyContactName?.trim().isNotEmpty == true
           ? emergencyContactName!.trim()
           : null,

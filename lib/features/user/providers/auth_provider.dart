@@ -84,6 +84,11 @@ class AuthProvider with ChangeNotifier {
     required String password,
     required String role,
     required String experienceLevel,
+    String? phone,
+    String? birthDate,
+    String? country,
+    String? city,
+    String? profilePhotoPath,
     String? emergencyContactName,
     String? emergencyContactPhone,
   }) async {
@@ -97,6 +102,11 @@ class AuthProvider with ChangeNotifier {
       password: password,
       role: role,
       experienceLevel: experienceLevel,
+      phone: phone,
+      birthDate: birthDate,
+      country: country,
+      city: city,
+      profilePhotoPath: profilePhotoPath,
       emergencyContactName: emergencyContactName,
       emergencyContactPhone: emergencyContactPhone,
     );
