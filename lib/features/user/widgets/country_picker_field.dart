@@ -47,7 +47,7 @@ class CountryPickerField extends StatelessWidget {
 
     return FormField<String>(
       initialValue: selectedCountryCode,
-      validator: Validators.validateCountryCode,
+      validator: (_) => Validators.validateCountryCode(selectedCountryCode),
       builder: (fieldState) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

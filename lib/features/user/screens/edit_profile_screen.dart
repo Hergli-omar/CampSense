@@ -57,6 +57,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late String _phoneCountryCode;
   late String _emergencyCountryCode;
   String? _governorateId;
+  bool _hasManuallyChangedCountry = false;
+  bool _hasSyncedCountryFromPhone = false;
   DateTime? _birthDate;
   String? _profilePhotoPath;
 
@@ -413,7 +415,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           required: false,
                           allowCountryChange: true,
                           onCountryChanged: (code) {
-                            setState(() => _phoneCountryCode = code);
+                            setState(() {
+                              _phoneCountryCode = code;
+                              if (!_hasManuallyChangedCountry &&
+                                  !_hasSyncedCountryFromPhone) {
+                                _countryCode = code;
+                                _governorateId = null;
+                                _regionController.clear();
+                                _hasSyncedCountryFromPhone = true;
+                              }
+                            });
                             _checkProfileDirty();
                           },
                         ),
@@ -435,7 +446,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           onCountrySelected: (code) {
                             setState(() {
                               _countryCode = code;
-                              _phoneCountryCode = code;
+                              _hasManuallyChangedCountry = true;
                               _governorateId = null;
                               _regionController.clear();
                               _checkProfileDirty();

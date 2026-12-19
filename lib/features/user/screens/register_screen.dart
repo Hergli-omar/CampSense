@@ -58,6 +58,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _phoneCountryCode = LocationData.defaultCountryCode;
   String _emergencyCountryCode = LocationData.defaultCountryCode;
   String? _governorateId;
+  bool _hasManuallyChangedCountry = false;
+  bool _hasSyncedCountryFromPhone = false;
   DateTime? _birthDate;
   String? _profilePhotoPath;
   bool _acceptedTerms = false;
@@ -339,6 +341,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onCountryChanged: (code) {
                           setState(() {
                             _phoneCountryCode = code;
+                            if (!_hasManuallyChangedCountry &&
+                                !_hasSyncedCountryFromPhone) {
+                              _countryCode = code;
+                              _governorateId = null;
+                              _regionController.clear();
+                              _hasSyncedCountryFromPhone = true;
+                            }
                           });
                         },
                         onFieldSubmitted: (_) =>
@@ -361,7 +370,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onCountrySelected: (code) {
                           setState(() {
                             _countryCode = code;
-                            _phoneCountryCode = code;
+                            _hasManuallyChangedCountry = true;
                             _governorateId = null;
                             _regionController.clear();
                           });
