@@ -55,6 +55,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _role = 'camper'; // 'camper' | 'organizer'
   String _experienceLevel = 'intermediate'; // 'beginner' | 'intermediate' | 'advanced'
   String _countryCode = LocationData.defaultCountryCode;
+  String _phoneCountryCode = LocationData.defaultCountryCode;
   String _emergencyCountryCode = LocationData.defaultCountryCode;
   String? _governorateId;
   DateTime? _birthDate;
@@ -136,7 +137,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    final userPhoneE164 = PhoneHelper.toE164(_phoneController.text, _countryCode);
+    final userPhoneE164 =
+        PhoneHelper.toE164(_phoneController.text, _phoneCountryCode);
     final emergencyPhoneE164 = _emergencyPhoneController.text.trim().isNotEmpty
         ? PhoneHelper.toE164(_emergencyPhoneController.text, _emergencyCountryCode)
         : null;
@@ -331,13 +333,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         fieldKey: _phoneFieldKey,
                         labelText: AppStrings.phoneLabel,
                         hintText: AppStrings.phoneHint,
-                        countryCode: _countryCode,
+                        countryCode: _phoneCountryCode,
                         required: true,
+                        allowCountryChange: true,
                         onCountryChanged: (code) {
                           setState(() {
-                            _countryCode = code;
-                            _governorateId = null;
-                            _regionController.clear();
+                            _phoneCountryCode = code;
                           });
                         },
                         onFieldSubmitted: (_) =>
@@ -360,6 +361,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         onCountrySelected: (code) {
                           setState(() {
                             _countryCode = code;
+                            _phoneCountryCode = code;
                             _governorateId = null;
                             _regionController.clear();
                           });
@@ -520,7 +522,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         extraValidator: (val) {
                           final userE164 = PhoneHelper.toE164(
                             _phoneController.text,
-                            _countryCode,
+                            _phoneCountryCode,
                           );
                           final emergencyE164 = PhoneHelper.toE164(
                             val,

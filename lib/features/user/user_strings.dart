@@ -77,6 +77,9 @@ class UserStrings {
   static const String removePhotoButton = 'Retirer';
   static const String photoSourceGallery = 'Depuis la galerie';
   static const String photoSourceCamera = 'Prendre une photo';
+  static const String cropPhotoTitle = 'Recadrer la photo';
+  static const String cropPhotoHint = 'Déplacez et zoomez pour ajuster dans le cercle';
+  static const String cropPhotoConfirm = 'Valider';
   static const String roleLabel = 'Votre rôle';
 
   static const String emergencyContactSection = "Contact d'urgence (optionnel)";

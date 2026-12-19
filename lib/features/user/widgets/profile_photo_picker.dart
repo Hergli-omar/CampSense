@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/cs_card.dart';
+import 'circular_photo_cropper_dialog.dart';
 import 'user_avatar.dart';
 
 /// Optional profile photo picker used during registration and profile editing.
@@ -24,12 +25,20 @@ class ProfilePhotoPicker extends StatelessWidget {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
       source: source,
-      maxWidth: 800,
-      maxHeight: 800,
-      imageQuality: 85,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 90,
     );
-    if (picked != null) {
-      onPhotoChanged(picked.path);
+    if (picked == null || !context.mounted) return;
+
+    final croppedPath = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CircularPhotoCropperDialog(sourcePath: picked.path),
+    );
+
+    if (croppedPath != null) {
+      onPhotoChanged(croppedPath);
     }
   }
 

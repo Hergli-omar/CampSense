@@ -54,6 +54,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late String _role;
   late String _experienceLevel;
   late String _countryCode;
+  late String _phoneCountryCode;
   late String _emergencyCountryCode;
   String? _governorateId;
   DateTime? _birthDate;
@@ -80,6 +81,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       user.phone,
       fallbackCountryCode: _countryCode,
     );
+    _phoneCountryCode = parsedUserPhone?.countryCode ?? _countryCode;
     _phoneController = TextEditingController(
       text: parsedUserPhone?.nationalDigits ?? '',
     );
@@ -201,7 +203,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     try {
       final userPhoneE164 = _phoneController.text.trim().isNotEmpty
-          ? PhoneHelper.toE164(_phoneController.text, _countryCode)
+          ? PhoneHelper.toE164(_phoneController.text, _phoneCountryCode)
           : null;
       final emergencyPhoneE164 =
           _emergencyPhoneController.text.trim().isNotEmpty
@@ -407,15 +409,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           fieldKey: _phoneFieldKey,
                           labelText: AppStrings.phoneLabel,
                           hintText: AppStrings.phoneHint,
-                          countryCode: _countryCode,
+                          countryCode: _phoneCountryCode,
                           required: false,
+                          allowCountryChange: true,
                           onCountryChanged: (code) {
-                            setState(() {
-                              _countryCode = code;
-                              _governorateId = null;
-                              _regionController.clear();
-                              _checkProfileDirty();
-                            });
+                            setState(() => _phoneCountryCode = code);
+                            _checkProfileDirty();
                           },
                         ),
                         const SizedBox(height: 16),
@@ -436,6 +435,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           onCountrySelected: (code) {
                             setState(() {
                               _countryCode = code;
+                              _phoneCountryCode = code;
                               _governorateId = null;
                               _regionController.clear();
                               _checkProfileDirty();
@@ -558,7 +558,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           extraValidator: (val) {
                             final userE164 = PhoneHelper.toE164(
                               _phoneController.text,
-                              _countryCode,
+                              _phoneCountryCode,
                             );
                             final emergencyE164 = PhoneHelper.toE164(
                               val,
