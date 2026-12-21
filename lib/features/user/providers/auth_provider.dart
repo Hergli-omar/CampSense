@@ -93,6 +93,13 @@ class AuthProvider with ChangeNotifier {
     String? profilePhotoPath,
     String? emergencyContactName,
     String? emergencyContactPhone,
+    String? organizerType,
+    String? organizationName,
+    int? yearsExperience,
+    String? presentation,
+    String? proofPath,
+    bool acceptedSafetyCharter = false,
+    String? socialLink,
   }) async {
     _status = AuthStatus.authenticating;
     _errorMessage = null;
@@ -113,6 +120,13 @@ class AuthProvider with ChangeNotifier {
       profilePhotoPath: profilePhotoPath,
       emergencyContactName: emergencyContactName,
       emergencyContactPhone: emergencyContactPhone,
+      organizerType: organizerType,
+      organizationName: organizationName,
+      yearsExperience: yearsExperience,
+      presentation: presentation,
+      proofPath: proofPath,
+      acceptedSafetyCharter: acceptedSafetyCharter,
+      socialLink: socialLink,
     );
 
     if (result.isSuccess) {

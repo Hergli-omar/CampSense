@@ -1,5 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import '../../../core/database/app_database.dart';
+import '../../../core/utils/date_format_fr.dart';
+import '../models/organizer_application.dart';
 import '../models/stay.dart';
 import '../models/user.dart';
 import 'user_repository.dart';
@@ -255,5 +257,98 @@ class SqliteUserRepository implements UserRepository {
   @override
   Future<int> getStayCount(int userId) async {
     return await getStaysCountForUser(userId);
+  }
+
+  @override
+  Future<OrganizerApplication> createOrganizerApplication(
+    OrganizerApplication application,
+  ) async {
+    final db = await _db;
+    final id = await db.insert('organizer_applications', application.toMap());
+    return application.copyWith(id: id);
+  }
+
+  @override
+  Future<OrganizerApplication?> getLatestOrganizerApplicationForUser(
+    int userId,
+  ) async {
+    final db = await _db;
+    final results = await db.query(
+      'organizer_applications',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'id DESC',
+      limit: 1,
+    );
+    if (results.isEmpty) return null;
+    return OrganizerApplication.fromMap(results.first);
+  }
+
+  @override
+  Future<List<OrganizerApplication>> getPendingOrganizerApplications() async {
+    final db = await _db;
+    final results = await db.query(
+      'organizer_applications',
+      where: 'status = ?',
+      whereArgs: [OrganizerApplicationStatus.pending],
+      orderBy: 'created_at DESC',
+    );
+    return results.map((m) => OrganizerApplication.fromMap(m)).toList();
+  }
+
+  @override
+  Future<void> approveOrganizerApplication(int applicationId) async {
+    final db = await _db;
+    final nowIso = DateFormatFr.toIso(DateTime.now());
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'organizer_applications',
+        where: 'id = ?',
+        whereArgs: [applicationId],
+        limit: 1,
+      );
+      if (rows.isEmpty) return;
+      final app = OrganizerApplication.fromMap(rows.first);
+
+      await txn.update(
+        'organizer_applications',
+        {
+          'status': OrganizerApplicationStatus.approved,
+          'reviewed_at': nowIso,
+        },
+        where: 'id = ?',
+        whereArgs: [applicationId],
+      );
+
+      await txn.update(
+        'users',
+        {
+          'role': 'organizer',
+          'updated_at': nowIso,
+        },
+        where: 'id = ? AND role != ?',
+        whereArgs: [app.userId, 'admin'],
+      );
+    });
+  }
+
+  @override
+  Future<void> rejectOrganizerApplication(
+    int applicationId, {
+    String? reason,
+  }) async {
+    final db = await _db;
+    final nowIso = DateFormatFr.toIso(DateTime.now());
+    await db.update(
+      'organizer_applications',
+      {
+        'status': OrganizerApplicationStatus.rejected,
+        'admin_note':
+            (reason != null && reason.trim().isNotEmpty) ? reason.trim() : null,
+        'reviewed_at': nowIso,
+      },
+      where: 'id = ?',
+      whereArgs: [applicationId],
+    );
   }
 }

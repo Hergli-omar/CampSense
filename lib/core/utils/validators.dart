@@ -112,6 +112,60 @@ class Validators {
     return null;
   }
 
+  /// Validates years of camping experience (0..80).
+  static String? validateYearsExperience(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return AppStrings.errFieldRequired;
+    }
+    final parsed = int.tryParse(value.trim());
+    if (parsed == null || parsed < 0 || parsed > 80) {
+      return AppStrings.errInvalidYearsExp;
+    }
+    return null;
+  }
+
+  /// Validates organizer presentation (min 20 characters, no dangerous script tags).
+  static String? validatePresentation(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return AppStrings.errFieldRequired;
+    }
+    final trimmed = value.trim();
+    if (hasDangerousCharacters(trimmed)) {
+      return AppStrings.errDangerousCharacters;
+    }
+    if (trimmed.length < 20) {
+      return AppStrings.errPresentationTooShort;
+    }
+    return null;
+  }
+
+  /// Validates optional Facebook or Instagram profile/page URL.
+  static String? validateSocialLink(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return null; // Optional
+    }
+    final trimmed = value.trim();
+    if (hasDangerousCharacters(trimmed)) {
+      return AppStrings.errDangerousCharacters;
+    }
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null ||
+        !uri.hasScheme ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      return AppStrings.errInvalidSocialLink;
+    }
+    final host = uri.host.toLowerCase();
+    final isAllowedHost = host.contains('facebook.com') ||
+        host.contains('fb.com') ||
+        host.contains('instagram.com') ||
+        host.contains('instagr.am');
+    if (!isAllowedHost) {
+      return AppStrings.errInvalidSocialLink;
+    }
+    return null;
+  }
+
   /// Validates email address format:
   /// - Trims leading/trailing spaces
   /// - Rejects internal spaces

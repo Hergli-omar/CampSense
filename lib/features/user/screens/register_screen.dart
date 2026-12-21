@@ -9,13 +9,17 @@ import '../../../core/utils/phone_helper.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_card.dart';
+import '../../../core/widgets/cs_confirm_dialog.dart';
 import '../../../core/widgets/cs_dropdown.dart';
+import '../../../core/widgets/cs_icon_tile.dart';
 import '../../../core/widgets/cs_screen_header.dart';
 import '../../../core/widgets/cs_text_field.dart';
+import '../models/organizer_application.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/country_picker_field.dart';
 import '../widgets/governorate_autocomplete_field.dart';
 import '../widgets/international_phone_field.dart';
+import '../widgets/organizer_application_section.dart';
 import '../widgets/profile_photo_picker.dart';
 
 /// Registration screen with segmented role selector, experience dropdown,
@@ -40,6 +44,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   final _emergencyNameController = TextEditingController();
   final _emergencyPhoneController = TextEditingController();
+  final _orgNameController = TextEditingController();
+  final _orgYearsExpController = TextEditingController();
+  final _orgPresentationController = TextEditingController();
+  final _orgSocialLinkController = TextEditingController();
 
   final _emailFocus = FocusNode();
   final _phoneFocus = FocusNode();
@@ -66,6 +74,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _termsError = false;
+
+  // Organizer application state
+  String _organizerType = OrganizerTypes.individual;
+  String? _orgProofPath;
+  bool _orgProofError = false;
+  bool _acceptedSafetyCharter = false;
+  bool _orgSafetyCharterError = false;
 
   PasswordStrength _passwordStrength = PasswordStrength.weak;
 
@@ -95,6 +110,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _confirmPasswordController.dispose();
     _emergencyNameController.dispose();
     _emergencyPhoneController.dispose();
+    _orgNameController.dispose();
+    _orgYearsExpController.dispose();
+    _orgPresentationController.dispose();
+    _orgSocialLinkController.dispose();
     _emailFocus.dispose();
     _phoneFocus.dispose();
     _cityFocus.dispose();
@@ -124,8 +143,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleRegister() async {
+    final isOrg = _role == 'organizer';
+    final missingProof =
+        isOrg && (_orgProofPath == null || _orgProofPath!.trim().isEmpty);
+    final missingCharter = isOrg && !_acceptedSafetyCharter;
+
     setState(() {
       _termsError = !_acceptedTerms;
+      _orgProofError = missingProof;
+      _orgSafetyCharterError = missingCharter;
     });
 
     final isFormValid = _formKey.currentState!.validate();
@@ -135,7 +161,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
       return;
     }
-    if (!_acceptedTerms) {
+    if (missingProof || missingCharter || !_acceptedTerms) {
       return;
     }
 
@@ -165,11 +191,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
       profilePhotoPath: _profilePhotoPath,
       emergencyContactName: _emergencyNameController.text,
       emergencyContactPhone: emergencyPhoneE164,
+      organizerType: isOrg ? _organizerType : null,
+      organizationName: isOrg && _organizerType != OrganizerTypes.individual
+          ? _orgNameController.text
+          : null,
+      yearsExperience:
+          isOrg ? int.tryParse(_orgYearsExpController.text.trim()) : null,
+      presentation: isOrg ? _orgPresentationController.text : null,
+      proofPath: isOrg ? _orgProofPath : null,
+      acceptedSafetyCharter: isOrg ? _acceptedSafetyCharter : false,
+      socialLink: isOrg ? _orgSocialLinkController.text : null,
     );
 
     if (!mounted) return;
 
     if (success) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogCtx) => CsConfirmDialog(
+          icon: isOrg
+              ? Icons.hourglass_top_rounded
+              : Icons.mark_email_read_outlined,
+          tileVariant: CsTileVariant.standard,
+          title: AppStrings.orgConfirmationDialogTitle,
+          message: isOrg
+              ? AppStrings.orgConfirmationPendingMessage
+              : AppStrings.camperConfirmationMessage,
+          confirmLabel: CommonStrings.confirm,
+          onConfirm: () => Navigator.of(dialogCtx).pop(),
+        ),
+      );
+      if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil('/shell', (route) => false);
     }
   }
@@ -549,6 +602,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+
+                if (_role == 'organizer') ...[
+                  OrganizerApplicationSection(
+                    organizerType: _organizerType,
+                    onOrganizerTypeChanged: (val) =>
+                        setState(() => _organizerType = val),
+                    organizationNameController: _orgNameController,
+                    yearsExperienceController: _orgYearsExpController,
+                    presentationController: _orgPresentationController,
+                    socialLinkController: _orgSocialLinkController,
+                    proofPath: _orgProofPath,
+                    onProofChanged: (path) => setState(() {
+                      _orgProofPath = path;
+                      if (path != null) _orgProofError = false;
+                    }),
+                    proofError: _orgProofError,
+                    acceptedSafetyCharter: _acceptedSafetyCharter,
+                    onSafetyCharterChanged: (val) => setState(() {
+                      _acceptedSafetyCharter = val;
+                      if (val) _orgSafetyCharterError = false;
+                    }),
+                    safetyCharterError: _orgSafetyCharterError,
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 // Terms Checkbox
                 Row(

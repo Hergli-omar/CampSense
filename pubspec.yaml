@@ -10,11 +10,13 @@ dependencies:
   country_flags: ^4.2.0
   crypto: ^3.0.8
   dlibphonenumber: ^1.1.78
+  file_picker: ^13.6.3
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   google_fonts: ^9.0.0
+  http: ^1.7.0
   image_picker: ^1.2.4
   intl: ^0.20.3
   light: ^5.0.0

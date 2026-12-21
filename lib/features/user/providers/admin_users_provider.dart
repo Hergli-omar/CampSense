@@ -3,18 +3,23 @@ import '../../../core/constants/strings.dart';
 import '../../../core/utils/date_format_fr.dart';
 import '../../../core/utils/password_hasher.dart';
 import '../data/user_repository.dart';
+import '../models/organizer_application.dart';
 import '../models/user.dart';
+import '../services/email_service.dart';
 import '../services/identity_verifier.dart';
 import '../services/permissions.dart';
 
 /// Provider managing admin user list, filters, role counters,
-/// and CRUD operations on behalf of the administrator.
+/// pending organizer requests, and CRUD operations on behalf of the administrator.
 class AdminUsersProvider with ChangeNotifier {
   final UserRepository userRepository;
   final IdentityVerifier identityVerifier;
+  final EmailService emailService;
 
   List<User> _users = [];
   Map<String, int> _counts = {'camper': 0, 'organizer': 0};
+  List<OrganizerApplication> _pendingApplications = [];
+  final Map<int, User> _applicantUsers = {};
   String _searchQuery = '';
   String _selectedRole = 'all'; // 'all' | 'camper' | 'organizer'
   bool _isLoading = false;
@@ -23,18 +28,23 @@ class AdminUsersProvider with ChangeNotifier {
   AdminUsersProvider({
     required this.userRepository,
     this.identityVerifier = const PasswordIdentityVerifier(),
-  });
+    EmailService? emailService,
+  }) : emailService = emailService ?? EmailJsService();
 
   List<User> get users => List.unmodifiable(_users);
   Map<String, int> get counts => Map.unmodifiable(_counts);
   int get camperCount => _counts['camper'] ?? 0;
   int get organizerCount => _counts['organizer'] ?? 0;
+  List<OrganizerApplication> get pendingApplications =>
+      List.unmodifiable(_pendingApplications);
+  int get pendingOrganizerCount => _pendingApplications.length;
+  User? applicantFor(int userId) => _applicantUsers[userId];
   String get searchQuery => _searchQuery;
   String get selectedRole => _selectedRole;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  /// Loads users and role counts according to current filters.
+  /// Loads users, role counts, and pending organizer applications.
   Future<void> loadUsers() async {
     _isLoading = true;
     _errorMessage = null;
@@ -47,11 +57,85 @@ class AdminUsersProvider with ChangeNotifier {
         role: roleFilter,
       );
       _counts = await userRepository.countByRole();
+      await loadPendingApplications();
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Loads pending organizer applications and maps their applicant users.
+  Future<void> loadPendingApplications() async {
+    _pendingApplications =
+        await userRepository.getPendingOrganizerApplications();
+    _applicantUsers.clear();
+    for (final app in _pendingApplications) {
+      final user = await userRepository.getUserById(app.userId);
+      if (user != null) {
+        _applicantUsers[app.userId] = user;
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Approves an organizer request, promotes the user to 'organizer', and sends email.
+  Future<bool> approveOrganizerApplication({
+    required User adminUser,
+    required OrganizerApplication application,
+  }) async {
+    if (!Permissions.canAccessAdminArea(adminUser) || application.id == null) {
+      return false;
+    }
+
+    try {
+      final applicant = await userRepository.getUserById(application.userId);
+      await userRepository.approveOrganizerApplication(application.id!);
+      if (applicant != null) {
+        await emailService.sendOrganizerApproved(
+          toEmail: applicant.email,
+          toName: applicant.fullName,
+        );
+      }
+      await loadUsers();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Rejects an organizer request (keeping 'camper' role) and sends refusal email.
+  Future<bool> rejectOrganizerApplication({
+    required User adminUser,
+    required OrganizerApplication application,
+    String? reason,
+  }) async {
+    if (!Permissions.canAccessAdminArea(adminUser) || application.id == null) {
+      return false;
+    }
+
+    try {
+      final applicant = await userRepository.getUserById(application.userId);
+      await userRepository.rejectOrganizerApplication(
+        application.id!,
+        reason: reason,
+      );
+      if (applicant != null) {
+        await emailService.sendOrganizerRejected(
+          toEmail: applicant.email,
+          toName: applicant.fullName,
+          reason: reason,
+        );
+      }
+      await loadUsers();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
+      return false;
     }
   }
 

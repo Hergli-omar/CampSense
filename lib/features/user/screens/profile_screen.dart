@@ -298,6 +298,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: AppColors.lightAccent,
                             ),
                           ),
+                          if (user.role == 'organizer') ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? AppColors.darkPrimary.withValues(alpha: 0.18)
+                                    : AppColors.lightPrimary.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.verified_rounded,
+                                    size: 14,
+                                    color: isDark
+                                        ? AppColors.darkPrimary
+                                        : AppColors.lightPrimary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    AppStrings.roleOrganizer,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark
+                                          ? AppColors.darkPrimary
+                                          : AppColors.lightPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 4),
                           Text(
                             user.email,
@@ -439,6 +477,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 18),
+
+              // Organizer application status banner (if user is still camper with a pending/rejected request)
+              if (user.role == 'camper' &&
+                  userProvider.latestOrganizerApplication != null) ...[
+                _buildOrganizerStatusBanner(
+                  context,
+                  isDark,
+                  userProvider.latestOrganizerApplication!,
+                ),
+                const SizedBox(height: 18),
+              ],
 
               // 2. Emergency Contact Card
               EmergencyContactCard(user: user),
@@ -633,6 +682,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildOrganizerStatusBanner(
+    BuildContext context,
+    bool isDark,
+    dynamic app,
+  ) {
+    final isPending = app.isPending == true;
+    final bgColor = isPending
+        ? (isDark
+            ? AppColors.darkAmberBackground
+            : AppColors.lightAmberBackground)
+        : (isDark ? AppColors.darkDangerTile : AppColors.lightDangerTile);
+    final fgColor = isPending
+        ? (isDark ? AppColors.darkAmberText : AppColors.lightAmberText)
+        : (isDark ? AppColors.darkDanger : AppColors.lightDanger);
+
+    final note = app.adminNote as String?;
+    final bodyText = isPending
+        ? AppStrings.orgPendingBannerBody
+        : (note != null && note.isNotEmpty
+            ? '${AppStrings.orgRejectedBannerBody}\n${AppStrings.adminRejectReasonLabel} : $note'
+            : AppStrings.orgRejectedBannerBody);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isPending
+                ? Icons.hourglass_top_rounded
+                : Icons.cancel_outlined,
+            color: fgColor,
+            size: 22,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isPending
+                      ? AppStrings.orgPendingBannerTitle
+                      : AppStrings.orgRejectedBannerTitle,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: fgColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  bodyText,
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    color: fgColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

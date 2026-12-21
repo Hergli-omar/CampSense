@@ -71,7 +71,7 @@ void main() {
       expect(find.text(CommonStrings.moduleEvents), findsWidgets);
       expect(find.text(CommonStrings.moduleMarketplace), findsWidgets);
       expect(find.text(CommonStrings.moduleTransport), findsWidgets);
-      expect(find.text(CommonStrings.moduleTutorials), findsWidgets);
+      expect(find.text(CommonStrings.moduleTutorial), findsWidgets);
       expect(find.text(CommonStrings.moduleCampsite), findsWidgets);
 
       // Verify Profil is NOT a bottom navigation destination label

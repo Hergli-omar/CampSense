@@ -3,12 +3,13 @@ import '../../../core/constants/strings.dart';
 import '../../../core/utils/date_format_fr.dart';
 import '../../../core/utils/password_hasher.dart';
 import '../data/user_repository.dart';
+import '../models/organizer_application.dart';
 import '../models/stay.dart';
 import '../models/user.dart';
 import '../services/identity_verifier.dart';
 
 /// Provider handling user profile details, emergency contact display state,
-/// and stays history management.
+/// organizer application status, and stays history management.
 class UserProvider with ChangeNotifier {
   final UserRepository userRepository;
   final IdentityVerifier identityVerifier;
@@ -16,6 +17,7 @@ class UserProvider with ChangeNotifier {
   List<Stay> _stays = [];
   bool _isLoadingStays = false;
   bool _isEmergencyPhoneRevealed = false;
+  OrganizerApplication? _latestOrganizerApplication;
 
   UserProvider({
     required this.userRepository,
@@ -25,14 +27,18 @@ class UserProvider with ChangeNotifier {
   List<Stay> get stays => _stays;
   bool get isLoadingStays => _isLoadingStays;
   bool get isEmergencyPhoneRevealed => _isEmergencyPhoneRevealed;
+  OrganizerApplication? get latestOrganizerApplication =>
+      _latestOrganizerApplication;
 
-  /// Loads stays for a given user ID.
+  /// Loads stays and organizer application status for a given user ID.
   Future<void> loadStays(int userId) async {
     _isLoadingStays = true;
     notifyListeners();
 
     try {
       _stays = await userRepository.getStaysForUser(userId);
+      _latestOrganizerApplication =
+          await userRepository.getLatestOrganizerApplicationForUser(userId);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('Error loading stays: $e');

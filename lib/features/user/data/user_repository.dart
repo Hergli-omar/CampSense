@@ -1,3 +1,4 @@
+import '../models/organizer_application.dart';
 import '../models/stay.dart';
 import '../models/user.dart';
 
@@ -64,6 +65,27 @@ abstract class UserRepository {
 
   /// Returns the number of stays associated with a user ID.
   Future<int> getStayCount(int userId);
+
+  // --- ORGANIZER APPLICATIONS ---
+
+  /// Creates a new organizer application (status = 'pending').
+  Future<OrganizerApplication> createOrganizerApplication(
+    OrganizerApplication application,
+  );
+
+  /// Returns the most recent organizer application for a given user, if any.
+  Future<OrganizerApplication?> getLatestOrganizerApplicationForUser(
+    int userId,
+  );
+
+  /// Returns all pending organizer applications, newest first.
+  Future<List<OrganizerApplication>> getPendingOrganizerApplications();
+
+  /// Approves an application and promotes the user's role to 'organizer'.
+  Future<void> approveOrganizerApplication(int applicationId);
+
+  /// Rejects an application (keeping user's role as 'camper') with optional note.
+  Future<void> rejectOrganizerApplication(int applicationId, {String? reason});
 }
 
 /// Thrown when an unauthorized or forbidden action is attempted on the repository.

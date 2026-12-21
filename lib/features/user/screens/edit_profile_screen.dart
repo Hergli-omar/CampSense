@@ -473,37 +473,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           validator: Validators.validateCity,
                         ),
                         const SizedBox(height: 16),
-                        // Role selection
-                        Text(
-                          AppStrings.roleLabel,
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: isDark ? AppColors.darkTile : AppColors.lightTile,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            children: [
-                              _buildRoleOption(
-                                label: AppStrings.roleCamper,
-                                roleValue: 'camper',
-                                icon: Icons.backpack_outlined,
-                              ),
-                              _buildRoleOption(
-                                label: AppStrings.roleOrganizer,
-                                roleValue: 'organizer',
-                                icon: Icons.map_outlined,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
+                        // Role is read-only here: organizer role requires admin validation
                         CsDropdown<String>(
                           labelText: AppStrings.experienceLevelLabel,
                           value: _experienceLevel,
@@ -702,63 +672,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 const SizedBox(height: 32),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRoleOption({
-    required String label,
-    required String roleValue,
-    required IconData icon,
-  }) {
-    final isSelected = _role == roleValue;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _role = roleValue;
-            _checkProfileDirty();
-          });
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? (isDark ? AppColors.darkPrimary : AppColors.lightPrimary)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: isSelected
-                    ? (isDark ? AppColors.darkPrimaryText : Colors.white)
-                    : (isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.lightTextSecondary),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected
-                      ? (isDark ? AppColors.darkPrimaryText : Colors.white)
-                      : (isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.lightTextSecondary),
-                ),
-              ),
-            ],
           ),
         ),
       ),

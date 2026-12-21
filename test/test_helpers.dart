@@ -1,4 +1,5 @@
 import 'package:campsense/features/user/data/user_repository.dart';
+import 'package:campsense/features/user/models/organizer_application.dart';
 import 'package:campsense/features/user/models/stay.dart';
 import 'package:campsense/features/user/models/user.dart';
 
@@ -6,8 +7,10 @@ import 'package:campsense/features/user/models/user.dart';
 class InMemoryUserRepository implements UserRepository {
   final List<User> _users = [];
   final List<Stay> _stays = [];
+  final List<OrganizerApplication> _organizerApplications = [];
   int _nextUserId = 1;
   int _nextStayId = 1;
+  int _nextOrgAppId = 1;
 
   @override
   Future<User?> getUserById(int id) async {
@@ -152,5 +155,62 @@ class InMemoryUserRepository implements UserRepository {
   @override
   Future<int> getStayCount(int userId) async {
     return await getStaysCountForUser(userId);
+  }
+
+  @override
+  Future<OrganizerApplication> createOrganizerApplication(
+    OrganizerApplication application,
+  ) async {
+    final created = application.copyWith(id: _nextOrgAppId++);
+    _organizerApplications.add(created);
+    return created;
+  }
+
+  @override
+  Future<OrganizerApplication?> getLatestOrganizerApplicationForUser(
+    int userId,
+  ) async {
+    final matches =
+        _organizerApplications.where((a) => a.userId == userId).toList();
+    if (matches.isEmpty) return null;
+    return matches.last;
+  }
+
+  @override
+  Future<List<OrganizerApplication>> getPendingOrganizerApplications() async {
+    return _organizerApplications
+        .where((a) => a.status == OrganizerApplicationStatus.pending)
+        .toList();
+  }
+
+  @override
+  Future<void> approveOrganizerApplication(int applicationId) async {
+    final idx =
+        _organizerApplications.indexWhere((a) => a.id == applicationId);
+    if (idx == -1) return;
+    final app = _organizerApplications[idx];
+    _organizerApplications[idx] = app.copyWith(
+      status: OrganizerApplicationStatus.approved,
+      reviewedAt: DateTime.now().toIso8601String(),
+    );
+    final userIdx = _users.indexWhere((u) => u.id == app.userId);
+    if (userIdx != -1 && !_users[userIdx].isAdmin) {
+      _users[userIdx] = _users[userIdx].copyWith(role: 'organizer');
+    }
+  }
+
+  @override
+  Future<void> rejectOrganizerApplication(
+    int applicationId, {
+    String? reason,
+  }) async {
+    final idx =
+        _organizerApplications.indexWhere((a) => a.id == applicationId);
+    if (idx == -1) return;
+    _organizerApplications[idx] = _organizerApplications[idx].copyWith(
+      status: OrganizerApplicationStatus.rejected,
+      adminNote: reason,
+      reviewedAt: DateTime.now().toIso8601String(),
+    );
   }
 }

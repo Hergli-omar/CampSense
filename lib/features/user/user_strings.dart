@@ -330,6 +330,73 @@ class UserStrings {
       'Vous ne pouvez pas supprimer votre propre compte administrateur.';
   static const String cannotModifyAdmin =
       'Les comptes administrateurs ne peuvent pas être modifiés depuis cet écran.';
+
+  // --- Demande d'accès Organisateur ---
+  static const String orgSectionTitle = 'Dossier Organisateur';
+  static const String orgSectionSubtitle =
+      'Votre compte sera créé en tant que Campeur en attendant la validation par un administrateur.';
+  static const String orgTypeLabel = "Type d'organisateur";
+  static const String orgTypeIndividual = 'Individuel';
+  static const String orgTypeAssociation = 'Association';
+  static const String orgTypeClub = 'Club';
+  static const String orgTypeAgency = 'Agence';
+  static const String orgStructureNameLabel = 'Nom de la structure';
+  static const String orgStructureNameHint = 'Ex. Club Rando Tunisie';
+  static const String orgYearsExpLabel = "Années d'expérience en camping";
+  static const String orgYearsExpHint = 'Ex. 4';
+  static const String orgPresentationLabel = 'Présentation';
+  static const String orgPresentationHint =
+      'Décrivez les sorties déjà organisées et les raisons de votre demande...';
+  static const String orgProofLabel = 'Justificatif (Photo ou PDF)';
+  static const String orgProofHint =
+      'Certificat de secourisme, guide ou autorisation de l’association';
+  static const String orgProofPickPhoto = 'Photo (Galerie / Caméra)';
+  static const String orgProofPickPdf = 'Document PDF';
+  static const String orgProofRequiredError =
+      'Veuillez joindre un justificatif (photo ou PDF)';
+  static const String orgSafetyCharterLabel =
+      'Je m’engage à respecter les règles de sécurité et la nature';
+  static const String orgSafetyCharterError =
+      'Vous devez accepter la charte de sécurité et de nature';
+  static const String orgSocialLinkLabel =
+      'Lien Facebook ou Instagram (optionnel)';
+  static const String orgSocialLinkHint =
+      'Ex. https://instagram.com/monclub';
+  static const String errInvalidSocialLink =
+      'Veuillez saisir un lien Facebook ou Instagram valide (https://...)';
+  static const String errInvalidYearsExp =
+      "Veuillez saisir un nombre d'années valide (0 à 80)";
+  static const String errPresentationTooShort =
+      'Veuillez rédiger au moins 20 caractères de présentation';
+
+  static const String orgStatusPending = 'En attente de validation';
+  static const String orgStatusApproved = 'Validée';
+  static const String orgStatusRejected = 'Refusée';
+  static const String orgPendingBannerTitle = 'Demande Organisateur en cours';
+  static const String orgPendingBannerBody =
+      'Votre demande est en cours de traitement par un administrateur. Votre compte reste au statut Campeur en attendant sa décision.';
+  static const String orgRejectedBannerTitle = 'Demande Organisateur refusée';
+  static const String orgRejectedBannerBody =
+      'Votre demande pour devenir Organisateur n’a pas été retenue. Vous conservez votre compte standard Campeur.';
+  static const String orgConfirmationDialogTitle = 'Compte créé avec succès';
+  static const String orgConfirmationPendingMessage =
+      'Votre compte Campeur est créé. Votre demande Organisateur est en cours de traitement et doit être validée par un administrateur. Un e-mail de confirmation vous a été envoyé.';
+  static const String camperConfirmationMessage =
+      'Votre compte a été créé. Un e-mail de confirmation vous a été envoyé.';
+
+  // Admin: demandes d'organisateurs
+  static const String adminOrganizerRequestsTitle = 'Demandes Organisateur';
+  static const String adminOrganizerRequestsEmpty =
+      'Aucune demande Organisateur en attente';
+  static const String adminApproveRequest = 'Accepter';
+  static const String adminRejectRequest = 'Refuser';
+  static const String adminRejectReasonLabel = 'Motif du refus (optionnel)';
+  static const String adminRejectReasonHint =
+      'Ex. Justificatif illisible ou incomplet...';
+  static const String adminRequestApprovedNotice =
+      'Demande acceptée : le compte est maintenant Organisateur.';
+  static const String adminRequestRejectedNotice =
+      'Demande refusée : l’utilisateur reste Campeur et a été notifié par e-mail.';
 }
 
 /// Alias rétro-compatible pendant la migration pour ne casser aucun composant existant.

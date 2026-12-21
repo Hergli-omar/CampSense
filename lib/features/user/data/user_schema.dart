@@ -51,6 +51,9 @@ class UserSchema implements ModuleSchema {
         notes TEXT
       );
     ''');
+
+    // 3. Table organizer_applications (demandes de passage au rôle Organisateur)
+    await _createOrganizerApplicationsTable(db);
   }
 
   @override
@@ -66,6 +69,29 @@ class UserSchema implements ModuleSchema {
       await _addColumnIfMissing(db, 'users', 'governorate_id', 'TEXT');
       await _addColumnIfMissing(db, 'users', 'region', 'TEXT');
     }
+    if (oldVersion < 4) {
+      await _createOrganizerApplicationsTable(db);
+    }
+  }
+
+  Future<void> _createOrganizerApplicationsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS organizer_applications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        organizer_type TEXT NOT NULL,
+        organization_name TEXT,
+        years_experience INTEGER NOT NULL,
+        presentation TEXT NOT NULL,
+        proof_path TEXT NOT NULL,
+        accepted_safety_charter INTEGER NOT NULL,
+        social_link TEXT,
+        status TEXT NOT NULL,
+        admin_note TEXT,
+        created_at TEXT NOT NULL,
+        reviewed_at TEXT
+      );
+    ''');
   }
 
   Future<void> _addColumnIfMissing(

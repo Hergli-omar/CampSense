@@ -11,6 +11,7 @@ import '../../../../core/widgets/cs_screen_header.dart';
 import '../../../../core/widgets/cs_text_field.dart';
 import '../../models/user.dart';
 import '../../providers/admin_users_provider.dart';
+import 'admin_organizer_requests_screen.dart';
 import 'admin_user_detail_screen.dart';
 import 'admin_user_form_screen.dart';
 
@@ -152,6 +153,73 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Pending Organizer Requests banner button
+                    InkWell(
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const AdminOrganizerRequestsScreen(),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: provider.pendingOrganizerCount > 0
+                              ? (isDark
+                                  ? AppColors.darkAmberBackground
+                                  : AppColors.lightAmberBackground)
+                              : (isDark
+                                  ? AppColors.darkTile
+                                  : AppColors.lightTile),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: isDark
+                                ? AppColors.darkCardBorder
+                                : AppColors.lightCardBorder,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.assignment_ind_outlined,
+                              color: provider.pendingOrganizerCount > 0
+                                  ? (isDark
+                                      ? AppColors.darkAmberText
+                                      : AppColors.lightAmberText)
+                                  : (isDark
+                                      ? AppColors.darkPrimary
+                                      : AppColors.lightPrimary),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                '${AppStrings.adminOrganizerRequestsTitle} (${provider.pendingOrganizerCount})',
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: provider.pendingOrganizerCount > 0
+                                      ? (isDark
+                                          ? AppColors.darkAmberText
+                                          : AppColors.lightAmberText)
+                                      : (isDark
+                                          ? AppColors.darkTextPrimary
+                                          : AppColors.lightTextPrimary),
+                                ),
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 16),
 

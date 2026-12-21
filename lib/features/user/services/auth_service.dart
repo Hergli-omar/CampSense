@@ -4,7 +4,9 @@ import '../../../core/constants/strings.dart';
 import '../../../core/utils/date_format_fr.dart';
 import '../../../core/utils/password_hasher.dart';
 import '../data/user_repository.dart';
+import '../models/organizer_application.dart';
 import '../models/user.dart';
+import 'email_service.dart';
 import 'identity_verifier.dart';
 
 class AuthResult {
@@ -36,13 +38,15 @@ class AuthService {
 
   final UserRepository userRepository;
   final IdentityVerifier identityVerifier;
+  final EmailService emailService;
 
   User? _currentUser;
 
   AuthService({
     required this.userRepository,
     this.identityVerifier = const PasswordIdentityVerifier(),
-  });
+    EmailService? emailService,
+  }) : emailService = emailService ?? EmailJsService();
 
   User? get currentUser => _currentUser;
 
@@ -128,6 +132,8 @@ class AuthService {
   }
 
   /// Registers a new user and persists session.
+  /// If [role] == 'organizer', the account is created as 'camper' first and
+  /// a pending [OrganizerApplication] is submitted for admin review.
   Future<AuthResult> register({
     required String fullName,
     required String email,
@@ -143,6 +149,14 @@ class AuthService {
     String? profilePhotoPath,
     String? emergencyContactName,
     String? emergencyContactPhone,
+    // Optional organizer application fields when role == 'organizer'
+    String? organizerType,
+    String? organizationName,
+    int? yearsExperience,
+    String? presentation,
+    String? proofPath,
+    bool acceptedSafetyCharter = false,
+    String? socialLink,
   }) async {
     final emailLower = email.trim().toLowerCase();
     final exists = await userRepository.emailExists(emailLower);
@@ -160,13 +174,15 @@ class AuthService {
     final salt = PasswordHasher.generateSalt();
     final passwordHash = PasswordHasher.hashPassword(password, salt);
     final nowIso = DateFormatFr.toIso(DateTime.now());
+    final requestedOrganizer = role == 'organizer';
 
     final newUser = User(
       fullName: fullName.trim(),
       email: emailLower,
       passwordHash: passwordHash,
       salt: salt,
-      role: role,
+      // Pending organizers start as standard 'camper' until admin approval.
+      role: requestedOrganizer ? 'camper' : role,
       experienceLevel: experienceLevel,
       phone: phone?.trim().isNotEmpty == true ? phone!.trim() : null,
       birthDate: birthDate?.trim().isNotEmpty == true ? birthDate!.trim() : null,
@@ -192,6 +208,34 @@ class AuthService {
     );
 
     final createdUser = await userRepository.createUser(newUser);
+    if (requestedOrganizer && proofPath != null && presentation != null) {
+      await userRepository.createOrganizerApplication(
+        OrganizerApplication(
+          userId: createdUser.id!,
+          organizerType: organizerType ?? OrganizerTypes.individual,
+          organizationName: organizationName?.trim().isNotEmpty == true
+              ? organizationName!.trim()
+              : null,
+          yearsExperience: yearsExperience ?? 0,
+          presentation: presentation.trim(),
+          proofPath: proofPath.trim(),
+          acceptedSafetyCharter: acceptedSafetyCharter,
+          socialLink: socialLink?.trim().isNotEmpty == true
+              ? socialLink!.trim()
+              : null,
+          status: OrganizerApplicationStatus.pending,
+          createdAt: nowIso,
+        ),
+      );
+    }
+
+    // Dispatch confirmation email (best-effort, non-blocking for local login).
+    await emailService.sendAccountConfirmation(
+      toEmail: createdUser.email,
+      toName: createdUser.fullName,
+      requestedOrganizer: requestedOrganizer,
+    );
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_keySessionUserId, createdUser.id!);
 
