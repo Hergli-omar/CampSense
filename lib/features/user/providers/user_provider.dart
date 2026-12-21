@@ -121,10 +121,12 @@ class UserProvider with ChangeNotifier {
     String? region,
     bool clearRegion = false,
     String? city,
+    bool clearCity = false,
     String? profilePhotoPath,
     bool clearProfilePhoto = false,
     String? emergencyContactName,
     String? emergencyContactPhone,
+    bool clearEmergencyContact = false,
   }) async {
     final emailLower = email.trim().toLowerCase();
     final exists = await userRepository.emailExists(emailLower, excludeUserId: currentUser.id);
@@ -159,6 +161,7 @@ class UserProvider with ChangeNotifier {
       region: region?.trim().isNotEmpty == true ? region!.trim() : null,
       clearRegion: clearRegion,
       city: city?.trim().isNotEmpty == true ? city!.trim() : null,
+      clearCity: clearCity,
       profilePhotoPath: profilePhotoPath,
       clearProfilePhoto: clearProfilePhoto,
       emergencyContactName: emergencyContactName?.trim().isNotEmpty == true
@@ -167,6 +170,7 @@ class UserProvider with ChangeNotifier {
       emergencyContactPhone: emergencyContactPhone?.trim().isNotEmpty == true
           ? emergencyContactPhone!.trim()
           : null,
+      clearEmergencyContact: clearEmergencyContact,
       updatedAt: DateFormatFr.toIso(DateTime.now()),
     );
 

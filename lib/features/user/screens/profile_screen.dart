@@ -1,8 +1,9 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import '../../../core/constants/location_data.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -18,7 +19,9 @@ import '../models/user.dart';
 import '../providers/auth_provider.dart';
 import '../providers/user_provider.dart';
 import '../widgets/ambient_light_card.dart';
+import '../widgets/circular_photo_cropper_dialog.dart';
 import '../widgets/emergency_contact_card.dart';
+import '../widgets/personal_details_card.dart';
 import '../widgets/stay_tile.dart';
 import '../widgets/user_avatar.dart';
 
@@ -263,215 +266,146 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 20),
 
-              // 1. Identity Card
+              // 1. Centered Profile Photo, Name, and Role Badge
               CsCard(
-                child: Row(
+                child: Column(
                   children: [
-                    // Avatar circle (photo if selected, otherwise initials)
-                    UserAvatar(
-                      initials: user.initials,
-                      photoPath: user.profilePhotoPath,
-                      radius: 32,
-                      fontSize: 22,
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user.fullName,
-                            style: GoogleFonts.inter(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.darkTitle
-                                  : AppColors.lightTitle,
+                    Center(
+                      child: GestureDetector(
+                        onTap: () => _showPhotoOptionsSheet(context, user),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            UserAvatar(
+                              initials: user.initials,
+                              photoPath: user.profilePhotoPath,
+                              radius: 48,
+                              fontSize: 30,
                             ),
+                            Positioned(
+                              right: -2,
+                              bottom: -2,
+                              child: Container(
+                                padding: const EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColors.darkPrimary
+                                      : AppColors.lightPrimary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isDark
+                                        ? AppColors.darkCard
+                                        : AppColors.lightCard,
+                                    width: 2.5,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.camera_alt_rounded,
+                                  size: 16,
+                                  color: isDark
+                                      ? AppColors.darkPrimaryText
+                                      : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      user.fullName,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 21,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppColors.darkTitle : AppColors.lightTitle,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.darkPrimary.withValues(alpha: 0.18)
+                            : AppColors.lightPrimary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            user.role == 'organizer'
+                                ? Icons.verified_rounded
+                                : Icons.hiking_rounded,
+                            size: 15,
+                            color: isDark
+                                ? AppColors.darkPrimary
+                                : AppColors.lightPrimary,
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(width: 6),
                           Text(
                             user.roleLabelFr,
                             style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.lightAccent,
-                            ),
-                          ),
-                          if (user.role == 'organizer') ...[
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.darkPrimary.withValues(alpha: 0.18)
-                                    : AppColors.lightPrimary.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.verified_rounded,
-                                    size: 14,
-                                    color: isDark
-                                        ? AppColors.darkPrimary
-                                        : AppColors.lightPrimary,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    AppStrings.roleOrganizer,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark
-                                          ? AppColors.darkPrimary
-                                          : AppColors.lightPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 4),
-                          Text(
-                            user.email,
-                            style: GoogleFonts.inter(
                               fontSize: 13,
+                              fontWeight: FontWeight.bold,
                               color: isDark
-                                  ? AppColors.darkTextSecondary
-                                  : AppColors.lightTextSecondary,
+                                  ? AppColors.darkPrimary
+                                  : AppColors.lightPrimary,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.calendar_month_outlined,
-                                size: 14,
-                                color: isDark
-                                    ? AppColors.darkTextSecondary
-                                    : AppColors.lightTextSecondary,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  '${AppStrings.registeredSince} ${DateFormatFr.formatMemberSince(memberSince)}',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
-                                    fontSize: 12,
-                                    color: isDark
-                                        ? AppColors.darkTextSecondary
-                                        : AppColors.lightTextSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (user.phone != null && user.phone!.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.phone_outlined,
-                                  size: 14,
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.lightTextSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    user.phone!,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? AppColors.darkTextSecondary
-                                          : AppColors.lightTextSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          if ((user.city != null && user.city!.isNotEmpty) ||
-                              (user.governorateId != null &&
-                                  user.governorateId!.isNotEmpty) ||
-                              (user.region != null && user.region!.isNotEmpty) ||
-                              (user.country != null && user.country!.isNotEmpty)) ...[
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 14,
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.lightTextSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    [
-                                      user.city,
-                                      LocationData.findGovernorateById(
-                                              user.governorateId)
-                                          ?.name ??
-                                          user.region,
-                                      LocationData.findCountryByCode(
-                                              user.country)
-                                          ?.name ??
-                                          user.country,
-                                    ]
-                                        .where((e) => e != null && e.isNotEmpty)
-                                        .join(', '),
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? AppColors.darkTextSecondary
-                                          : AppColors.lightTextSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                          if (user.birthDate != null && user.birthDate!.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.cake_outlined,
-                                  size: 14,
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.lightTextSecondary,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    DateFormatFr.formatShort(
-                                      DateFormatFr.parseIso(user.birthDate!),
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? AppColors.darkTextSecondary
-                                          : AppColors.lightTextSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                         ],
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      user.email,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
+                    ),
+                    if (user.phone != null && user.phone!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        user.phone!,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.calendar_month_outlined,
+                          size: 14,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${AppStrings.registeredSince} ${DateFormatFr.formatMemberSince(memberSince)}',
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: isDark
+                                ? AppColors.darkTextSecondary
+                                : AppColors.lightTextSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -489,7 +423,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 18),
               ],
 
-              // 2. Emergency Contact Card
+              // 2. Détails personnels (Pays, Gouvernorat/Région, Ville)
+              PersonalDetailsCard(user: user),
+              const SizedBox(height: 18),
+
+              // 3. Contact d'urgence
               EmergencyContactCard(user: user),
               const SizedBox(height: 18),
 
@@ -684,6 +622,141 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _showPhotoOptionsSheet(BuildContext context, User user) async {
+    final hasPhoto = user.profilePhotoPath != null &&
+        user.profilePhotoPath!.trim().isNotEmpty &&
+        File(user.profilePhotoPath!).existsSync();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(Icons.visibility_outlined),
+                title: const Text(AppStrings.viewPhotoOption),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  _openFullScreenPhoto(context, user.profilePhotoPath!);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text(AppStrings.photoSourceCamera),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                _pickAndUpdatePhoto(context, user, ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text(AppStrings.chooseFromGalleryOption),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                _pickAndUpdatePhoto(context, user, ImageSource.gallery);
+              },
+            ),
+            if (hasPhoto)
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.lightDanger,
+                ),
+                title: const Text(
+                  AppStrings.deletePhotoOption,
+                  style: TextStyle(color: AppColors.lightDanger),
+                ),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  _saveProfilePhoto(context, user, clear: true);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openFullScreenPhoto(BuildContext context, String path) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (viewerCtx) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () => Navigator.of(viewerCtx).pop(),
+            ),
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              minScale: 0.8,
+              maxScale: 5.0,
+              child: Image.file(
+                File(path),
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUpdatePhoto(
+    BuildContext context,
+    User user,
+    ImageSource source,
+  ) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 90,
+    );
+    if (picked == null || !context.mounted) return;
+
+    final croppedPath = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => CircularPhotoCropperDialog(sourcePath: picked.path),
+    );
+    if (croppedPath == null || !context.mounted) return;
+
+    await _saveProfilePhoto(context, user, photoPath: croppedPath);
+  }
+
+  Future<void> _saveProfilePhoto(
+    BuildContext context,
+    User user, {
+    String? photoPath,
+    bool clear = false,
+  }) async {
+    final userProvider = context.read<UserProvider>();
+    final authProvider = context.read<AuthProvider>();
+
+    final updated = await userProvider.updateProfile(
+      currentUser: user,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      experienceLevel: user.experienceLevel,
+      profilePhotoPath: photoPath,
+      clearProfilePhoto: clear,
+    );
+    authProvider.refreshCurrentUser(updated);
   }
 
   Widget _buildOrganizerStatusBanner(

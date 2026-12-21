@@ -122,7 +122,19 @@ class UserStrings {
   // Écran Profil
   static const String profileTitle = 'Mon profil';
   static const String registeredSince = 'Membre depuis le';
+  static const String personalDetailsTitle = 'Détails personnels';
+  static const String editPersonalDetailsTitle = 'Modifier les détails personnels';
+  static const String notProvided = 'Non renseigné';
+  static const String addButton = 'Ajouter';
+  static const String viewPhotoOption = 'Voir la photo';
+  static const String chooseFromGalleryOption = 'Choisir dans la galerie';
+  static const String deletePhotoOption = 'Supprimer la photo';
   static const String emergencyContactTitle = "Contact d'urgence";
+  static const String addEmergencyContactButton = "Ajouter un contact d'urgence";
+  static const String editEmergencyContactTitle = "Modifier le contact d'urgence";
+  static const String deleteEmergencyContactButton = 'Supprimer le contact';
+  static const String errEmergencyContactBothRequired =
+      "Veuillez renseigner le nom et le téléphone du contact d'urgence";
   static const String emergencyContactHiddenNotice =
       'Numéro sécurisé. Confirmez votre mot de passe pour l’afficher.';
   static const String revealPhoneButton = 'Afficher le numéro';

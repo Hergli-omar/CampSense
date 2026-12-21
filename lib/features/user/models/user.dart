@@ -149,10 +149,12 @@ class User {
     String? region,
     bool clearRegion = false,
     String? city,
+    bool clearCity = false,
     String? profilePhotoPath,
     bool clearProfilePhoto = false,
     String? emergencyContactName,
     String? emergencyContactPhone,
+    bool clearEmergencyContact = false,
     String? createdAt,
     String? updatedAt,
   }) {
@@ -170,11 +172,15 @@ class User {
       governorateId:
           clearGovernorateId ? null : (governorateId ?? this.governorateId),
       region: clearRegion ? null : (region ?? this.region),
-      city: city ?? this.city,
+      city: clearCity ? null : (city ?? this.city),
       profilePhotoPath:
           clearProfilePhoto ? null : (profilePhotoPath ?? this.profilePhotoPath),
-      emergencyContactName: emergencyContactName ?? this.emergencyContactName,
-      emergencyContactPhone: emergencyContactPhone ?? this.emergencyContactPhone,
+      emergencyContactName: clearEmergencyContact
+          ? null
+          : (emergencyContactName ?? this.emergencyContactName),
+      emergencyContactPhone: clearEmergencyContact
+          ? null
+          : (emergencyContactPhone ?? this.emergencyContactPhone),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
