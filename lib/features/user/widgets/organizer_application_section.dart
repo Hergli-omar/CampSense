@@ -206,6 +206,7 @@ class OrganizerApplicationSection extends StatelessWidget {
             labelText: AppStrings.orgPresentationLabel,
             hintText: AppStrings.orgPresentationHint,
             maxLines: 3,
+            keyboardType: TextInputType.multiline,
             textInputAction: TextInputAction.newline,
             validator: Validators.validatePresentation,
           ),
