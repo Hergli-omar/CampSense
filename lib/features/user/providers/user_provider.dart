@@ -124,6 +124,8 @@ class UserProvider with ChangeNotifier {
     bool clearCity = false,
     String? profilePhotoPath,
     bool clearProfilePhoto = false,
+    String? coverPhotoPath,
+    bool clearCoverPhoto = false,
     String? emergencyContactName,
     String? emergencyContactPhone,
     bool clearEmergencyContact = false,
@@ -164,6 +166,8 @@ class UserProvider with ChangeNotifier {
       clearCity: clearCity,
       profilePhotoPath: profilePhotoPath,
       clearProfilePhoto: clearProfilePhoto,
+      coverPhotoPath: coverPhotoPath,
+      clearCoverPhoto: clearCoverPhoto,
       emergencyContactName: emergencyContactName?.trim().isNotEmpty == true
           ? emergencyContactName!.trim()
           : null,

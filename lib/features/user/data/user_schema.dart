@@ -33,6 +33,7 @@ class UserSchema implements ModuleSchema {
         region TEXT,
         city TEXT,
         profile_photo_path TEXT,
+        cover_photo_path TEXT,
         emergency_contact_name TEXT,
         emergency_contact_phone TEXT,
         created_at TEXT NOT NULL,
@@ -71,6 +72,9 @@ class UserSchema implements ModuleSchema {
     }
     if (oldVersion < 4) {
       await _createOrganizerApplicationsTable(db);
+    }
+    if (oldVersion < 5) {
+      await _addColumnIfMissing(db, 'users', 'cover_photo_path', 'TEXT');
     }
   }
 

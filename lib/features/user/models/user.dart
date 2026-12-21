@@ -16,6 +16,7 @@ class User {
   final String? region;
   final String? city;
   final String? profilePhotoPath;
+  final String? coverPhotoPath;
   final String? emergencyContactName;
   final String? emergencyContactPhone;
   final String createdAt;
@@ -36,6 +37,7 @@ class User {
     this.region,
     this.city,
     this.profilePhotoPath,
+    this.coverPhotoPath,
     this.emergencyContactName,
     this.emergencyContactPhone,
     required this.createdAt,
@@ -97,6 +99,7 @@ class User {
       'region': region,
       'city': city,
       'profile_photo_path': profilePhotoPath,
+      'cover_photo_path': coverPhotoPath,
       'emergency_contact_name': emergencyContactName,
       'emergency_contact_phone': emergencyContactPhone,
       'created_at': createdAt,
@@ -125,6 +128,7 @@ class User {
       region: map['region'] as String?,
       city: map['city'] as String?,
       profilePhotoPath: map['profile_photo_path'] as String?,
+      coverPhotoPath: map['cover_photo_path'] as String?,
       emergencyContactName: map['emergency_contact_name'] as String?,
       emergencyContactPhone: map['emergency_contact_phone'] as String?,
       createdAt: map['created_at'] as String,
@@ -152,6 +156,8 @@ class User {
     bool clearCity = false,
     String? profilePhotoPath,
     bool clearProfilePhoto = false,
+    String? coverPhotoPath,
+    bool clearCoverPhoto = false,
     String? emergencyContactName,
     String? emergencyContactPhone,
     bool clearEmergencyContact = false,
@@ -175,6 +181,8 @@ class User {
       city: clearCity ? null : (city ?? this.city),
       profilePhotoPath:
           clearProfilePhoto ? null : (profilePhotoPath ?? this.profilePhotoPath),
+      coverPhotoPath:
+          clearCoverPhoto ? null : (coverPhotoPath ?? this.coverPhotoPath),
       emergencyContactName: clearEmergencyContact
           ? null
           : (emergencyContactName ?? this.emergencyContactName),

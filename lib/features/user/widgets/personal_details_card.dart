@@ -6,6 +6,8 @@ import '../../../core/constants/location_data.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/date_format_fr.dart';
+import '../../../core/utils/phone_helper.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_card.dart';
@@ -16,9 +18,11 @@ import '../providers/auth_provider.dart';
 import '../providers/user_provider.dart';
 import 'country_picker_field.dart';
 import 'governorate_autocomplete_field.dart';
+import 'international_phone_field.dart';
 
-/// Profile card displaying "Détails personnels" (country, governorate/region, city).
-/// Empty fields show "Non renseigné" with a "+ Ajouter" button.
+/// Profile card displaying "Informations & contact" (email, phone, birth date,
+/// member since, country, governorate/region, city).
+/// Empty editable fields show "Non renseigné" with a "+ Ajouter" button.
 /// A pencil icon in the section header allows editing all fields inline via a bottom sheet.
 class PersonalDetailsCard extends StatelessWidget {
   final User user;
@@ -43,6 +47,8 @@ class PersonalDetailsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final secondaryColor =
+        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
     final countryOption = LocationData.findCountryByCode(user.country);
     final isTunisia = (user.country ?? LocationData.defaultCountryCode) ==
         LocationData.defaultCountryCode;
@@ -54,6 +60,12 @@ class PersonalDetailsCard extends StatelessWidget {
         : (user.region?.trim().isNotEmpty == true ? user.region!.trim() : null);
     final cityValue =
         user.city?.trim().isNotEmpty == true ? user.city!.trim() : null;
+    final phoneValue =
+        user.phone?.trim().isNotEmpty == true ? user.phone!.trim() : null;
+    final birthDateValue = user.birthDate?.trim().isNotEmpty == true
+        ? DateFormatFr.formatShort(DateFormatFr.parseIso(user.birthDate!))
+        : null;
+    final memberSince = DateFormatFr.parseIso(user.createdAt);
 
     return CsCard(
       child: Column(
@@ -73,9 +85,7 @@ class PersonalDetailsCard extends StatelessWidget {
                     Text(
                       AppStrings.overtitleProfile,
                       style: AppTheme.overtitleStyle.copyWith(
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
+                        color: secondaryColor,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -103,7 +113,45 @@ class PersonalDetailsCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // 1. Pays
+          // 1. Email
+          _DetailRow(
+            leading: Icon(Icons.email_outlined, size: 18, color: secondaryColor),
+            label: AppStrings.emailLabel,
+            value: user.email,
+          ),
+          const SizedBox(height: 12),
+
+          // 2. Téléphone
+          _DetailRow(
+            leading: Icon(Icons.phone_outlined, size: 18, color: secondaryColor),
+            label: AppStrings.phoneLabel,
+            value: phoneValue,
+            onAddPressed: () => _openEditSheet(context),
+          ),
+          const SizedBox(height: 12),
+
+          // 3. Date de naissance
+          _DetailRow(
+            leading: Icon(Icons.cake_outlined, size: 18, color: secondaryColor),
+            label: AppStrings.birthDateLabel,
+            value: birthDateValue,
+            onAddPressed: () => _openEditSheet(context),
+          ),
+          const SizedBox(height: 12),
+
+          // 4. Membre depuis
+          _DetailRow(
+            leading: Icon(
+              Icons.calendar_month_outlined,
+              size: 18,
+              color: secondaryColor,
+            ),
+            label: AppStrings.registeredSince,
+            value: DateFormatFr.formatMemberSince(memberSince),
+          ),
+          const SizedBox(height: 12),
+
+          // 5. Pays
           _DetailRow(
             leading: countryOption != null
                 ? CountryFlag.fromCountryCode(
@@ -114,42 +162,28 @@ class PersonalDetailsCard extends StatelessWidget {
                       shape: RoundedRectangle(3),
                     ),
                   )
-                : Icon(
-                    Icons.public_outlined,
-                    size: 18,
-                    color: isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.lightTextSecondary,
-                  ),
+                : Icon(Icons.public_outlined, size: 18, color: secondaryColor),
             label: AppStrings.countryLabel,
             value: countryOption?.name,
             onAddPressed: () => _openEditSheet(context),
           ),
           const SizedBox(height: 12),
 
-          // 2. Gouvernorat / Région
+          // 6. Gouvernorat / Région
           _DetailRow(
-            leading: Icon(
-              Icons.map_outlined,
-              size: 18,
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.lightTextSecondary,
-            ),
+            leading: Icon(Icons.map_outlined, size: 18, color: secondaryColor),
             label: govLabel,
             value: govValue,
             onAddPressed: () => _openEditSheet(context),
           ),
           const SizedBox(height: 12),
 
-          // 3. Ville
+          // 7. Ville
           _DetailRow(
             leading: Icon(
               Icons.location_city_outlined,
               size: 18,
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.lightTextSecondary,
+              color: secondaryColor,
             ),
             label: AppStrings.cityLabel,
             value: cityValue,
@@ -165,13 +199,13 @@ class _DetailRow extends StatelessWidget {
   final Widget leading;
   final String label;
   final String? value;
-  final VoidCallback onAddPressed;
+  final VoidCallback? onAddPressed;
 
   const _DetailRow({
     required this.leading,
     required this.label,
     required this.value,
-    required this.onAddPressed,
+    this.onAddPressed,
   });
 
   @override
@@ -217,7 +251,7 @@ class _DetailRow extends StatelessWidget {
             ],
           ),
         ),
-        if (!hasValue)
+        if (!hasValue && onAddPressed != null)
           TextButton.icon(
             onPressed: onAddPressed,
             style: TextButton.styleFrom(
@@ -252,8 +286,13 @@ class _EditPersonalDetailsSheet extends StatefulWidget {
 
 class _EditPersonalDetailsSheetState extends State<_EditPersonalDetailsSheet> {
   final _formKey = GlobalKey<FormState>();
+  final _phoneFieldKey = GlobalKey<FormFieldState<String>>();
   late String _countryCode;
+  late String _phoneCountryCode;
   String? _governorateId;
+  DateTime? _birthDate;
+  late TextEditingController _phoneController;
+  late TextEditingController _birthDateController;
   late TextEditingController _regionController;
   late TextEditingController _cityController;
   bool _isSaving = false;
@@ -263,6 +302,20 @@ class _EditPersonalDetailsSheetState extends State<_EditPersonalDetailsSheet> {
     super.initState();
     _countryCode = LocationData.findCountryByCode(widget.user.country)?.code ??
         LocationData.defaultCountryCode;
+    final parsedPhone = PhoneHelper.parseStoredE164(
+      widget.user.phone,
+      fallbackCountryCode: _countryCode,
+    );
+    _phoneCountryCode = parsedPhone?.countryCode ?? _countryCode;
+    _phoneController = TextEditingController(
+      text: parsedPhone?.nationalDigits ?? '',
+    );
+    _birthDate = widget.user.birthDate != null
+        ? DateFormatFr.parseIso(widget.user.birthDate!)
+        : null;
+    _birthDateController = TextEditingController(
+      text: _birthDate != null ? DateFormatFr.formatShort(_birthDate!) : '',
+    );
     _governorateId = widget.user.governorateId;
     _regionController = TextEditingController(text: widget.user.region ?? '');
     _cityController = TextEditingController(text: widget.user.city ?? '');
@@ -270,9 +323,29 @@ class _EditPersonalDetailsSheetState extends State<_EditPersonalDetailsSheet> {
 
   @override
   void dispose() {
+    _phoneController.dispose();
+    _birthDateController.dispose();
     _regionController.dispose();
     _cityController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final initial = _birthDate ?? DateTime(now.year - 20, now.month, now.day);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(1920),
+      lastDate: now,
+      locale: const Locale('fr', 'FR'),
+    );
+    if (picked != null) {
+      setState(() {
+        _birthDate = picked;
+        _birthDateController.text = DateFormatFr.formatShort(picked);
+      });
+    }
   }
 
   Future<void> _save() async {
@@ -286,6 +359,9 @@ class _EditPersonalDetailsSheetState extends State<_EditPersonalDetailsSheet> {
       final isTunisia = _countryCode == LocationData.defaultCountryCode;
       final cityText = _cityController.text.trim();
       final regionText = _regionController.text.trim();
+      final phoneE164 = _phoneController.text.trim().isNotEmpty
+          ? PhoneHelper.toE164(_phoneController.text, _phoneCountryCode)
+          : null;
 
       final updated = await userProvider.updateProfile(
         currentUser: widget.user,
@@ -293,6 +369,8 @@ class _EditPersonalDetailsSheetState extends State<_EditPersonalDetailsSheet> {
         email: widget.user.email,
         role: widget.user.role,
         experienceLevel: widget.user.experienceLevel,
+        phone: phoneE164,
+        birthDate: _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null,
         country: _countryCode,
         governorateId: isTunisia ? _governorateId : null,
         clearGovernorateId: !isTunisia || _governorateId == null,
@@ -364,6 +442,32 @@ class _EditPersonalDetailsSheetState extends State<_EditPersonalDetailsSheet> {
                   fontWeight: FontWeight.bold,
                   color: isDark ? AppColors.darkTitle : AppColors.lightTitle,
                 ),
+              ),
+              const SizedBox(height: 16),
+              InternationalPhoneField(
+                controller: _phoneController,
+                fieldKey: _phoneFieldKey,
+                labelText: AppStrings.phoneLabel,
+                hintText: AppStrings.phoneHint,
+                countryCode: _phoneCountryCode,
+                required: false,
+                allowCountryChange: true,
+                onCountryChanged: (code) {
+                  setState(() => _phoneCountryCode = code);
+                },
+              ),
+              const SizedBox(height: 16),
+              CsTextField(
+                controller: _birthDateController,
+                labelText: AppStrings.birthDateLabel,
+                hintText: AppStrings.birthDateHint,
+                readOnly: true,
+                onTap: _pickBirthDate,
+                suffixIcon:
+                    const Icon(Icons.calendar_today_outlined, size: 18),
+                validator: (_) => _birthDate == null
+                    ? null
+                    : Validators.validateAdultBirthDate(_birthDate),
               ),
               const SizedBox(height: 16),
               CountryPickerField(

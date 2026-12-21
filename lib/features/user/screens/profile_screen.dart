@@ -243,7 +243,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     final stays = userProvider.stays;
-    final memberSince = DateFormatFr.parseIso(user.createdAt);
+    final hasCover = user.coverPhotoPath != null &&
+        user.coverPhotoPath!.trim().isNotEmpty &&
+        File(user.coverPhotoPath!).existsSync();
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       body: SafeArea(
@@ -264,148 +267,193 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       )
                     : null,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // 1. Centered Profile Photo, Name, and Role Badge
+              // 1. Cover Photo Banner + Overlapping Centered Profile Photo + Name + Organizer Badge
               CsCard(
+                padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    Center(
-                      child: GestureDetector(
-                        onTap: () => _showPhotoOptionsSheet(context, user),
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            UserAvatar(
-                              initials: user.initials,
-                              photoPath: user.profilePhotoPath,
-                              radius: 48,
-                              fontSize: 30,
+                    SizedBox(
+                      height: 210,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        alignment: Alignment.topCenter,
+                        children: [
+                          // Cover Banner
+                          GestureDetector(
+                            onTap: () => _showCoverOptionsSheet(context, user),
+                            child: ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(20),
+                              ),
+                              child: SizedBox(
+                                height: 160,
+                                width: double.infinity,
+                                child: hasCover
+                                    ? Image.file(
+                                        File(user.coverPhotoPath!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              colorScheme.primary
+                                                  .withValues(alpha: 0.25),
+                                              isDark
+                                                  ? AppColors.darkTile
+                                                  : AppColors.lightTile,
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                              ),
                             ),
-                            Positioned(
-                              right: -2,
-                              bottom: -2,
-                              child: Container(
-                                padding: const EdgeInsets.all(7),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.darkPrimary
-                                      : AppColors.lightPrimary,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
+                          ),
+
+                          // Camera button in cover corner
+                          Positioned(
+                            right: 12,
+                            top: 114,
+                            child: Material(
+                              color: isDark
+                                  ? AppColors.darkCard
+                                  : AppColors.lightCard,
+                              shape: const CircleBorder(),
+                              elevation: 2,
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: () =>
+                                    _showCoverOptionsSheet(context, user),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 18,
                                     color: isDark
-                                        ? AppColors.darkCard
-                                        : AppColors.lightCard,
-                                    width: 2.5,
+                                        ? AppColors.darkTitle
+                                        : AppColors.lightTitle,
                                   ),
-                                ),
-                                child: Icon(
-                                  Icons.camera_alt_rounded,
-                                  size: 16,
-                                  color: isDark
-                                      ? AppColors.darkPrimaryText
-                                      : Colors.white,
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      user.fullName,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? AppColors.darkTitle : AppColors.lightTitle,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.darkPrimary.withValues(alpha: 0.18)
-                            : AppColors.lightPrimary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            user.role == 'organizer'
-                                ? Icons.verified_rounded
-                                : Icons.hiking_rounded,
-                            size: 15,
-                            color: isDark
-                                ? AppColors.darkPrimary
-                                : AppColors.lightPrimary,
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            user.roleLabelFr,
-                            style: GoogleFonts.inter(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.darkPrimary
-                                  : AppColors.lightPrimary,
+
+                          // Overlapping Centered Profile Avatar
+                          Positioned(
+                            bottom: 0,
+                            child: GestureDetector(
+                              onTap: () => _showPhotoOptionsSheet(context, user),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? AppColors.darkCard
+                                      : AppColors.lightCard,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    UserAvatar(
+                                      initials: user.initials,
+                                      photoPath: user.profilePhotoPath,
+                                      radius: 48,
+                                      fontSize: 30,
+                                    ),
+                                    Positioned(
+                                      right: -2,
+                                      bottom: -2,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(7),
+                                        decoration: BoxDecoration(
+                                          color: isDark
+                                              ? AppColors.darkPrimary
+                                              : AppColors.lightPrimary,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: isDark
+                                                ? AppColors.darkCard
+                                                : AppColors.lightCard,
+                                            width: 2.5,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.camera_alt_rounded,
+                                          size: 16,
+                                          color: colorScheme.onPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      user.email,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
-                      ),
-                    ),
-                    if (user.phone != null && user.phone!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        user.phone!,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.lightTextSecondary,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.calendar_month_outlined,
-                          size: 14,
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.lightTextSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${AppStrings.registeredSince} ${DateFormatFr.formatMemberSince(memberSince)}',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                      child: Column(
+                        children: [
+                          Text(
+                            user.fullName,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.inter(
+                              fontSize: 21,
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? AppColors.darkTitle
+                                  : AppColors.lightTitle,
+                            ),
                           ),
-                        ),
-                      ],
+                          if (user.role == 'organizer') ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? AppColors.darkPrimary
+                                        .withValues(alpha: 0.18)
+                                    : AppColors.lightPrimary
+                                        .withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.verified_rounded,
+                                    size: 15,
+                                    color: isDark
+                                        ? AppColors.darkPrimary
+                                        : AppColors.lightPrimary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    user.roleLabelFr,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark
+                                          ? AppColors.darkPrimary
+                                          : AppColors.lightPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -423,7 +471,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 18),
               ],
 
-              // 2. Détails personnels (Pays, Gouvernorat/Région, Ville)
+              // 2. Informations & contact (Email, Téléphone, Date de naissance, Membre depuis, Pays, Gouvernorat/Région, Ville)
               PersonalDetailsCard(user: user),
               const SizedBox(height: 18),
 
@@ -755,6 +803,104 @@ class _ProfileScreenState extends State<ProfileScreen> {
       experienceLevel: user.experienceLevel,
       profilePhotoPath: photoPath,
       clearProfilePhoto: clear,
+    );
+    authProvider.refreshCurrentUser(updated);
+  }
+
+  Future<void> _showCoverOptionsSheet(BuildContext context, User user) async {
+    final hasCover = user.coverPhotoPath != null &&
+        user.coverPhotoPath!.trim().isNotEmpty &&
+        File(user.coverPhotoPath!).existsSync();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hasCover)
+              ListTile(
+                leading: const Icon(Icons.visibility_outlined),
+                title: const Text(AppStrings.viewPhotoOption),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  _openFullScreenPhoto(context, user.coverPhotoPath!);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: const Text(AppStrings.photoSourceCamera),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                _pickAndUpdateCoverPhoto(context, user, ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text(AppStrings.chooseFromGalleryOption),
+              onTap: () {
+                Navigator.of(sheetCtx).pop();
+                _pickAndUpdateCoverPhoto(context, user, ImageSource.gallery);
+              },
+            ),
+            if (hasCover)
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.lightDanger,
+                ),
+                title: const Text(
+                  AppStrings.deleteCoverPhotoOption,
+                  style: TextStyle(color: AppColors.lightDanger),
+                ),
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  _saveCoverPhoto(context, user, clear: true);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndUpdateCoverPhoto(
+    BuildContext context,
+    User user,
+    ImageSource source,
+  ) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      maxWidth: 1600,
+      maxHeight: 900,
+      imageQuality: 90,
+    );
+    if (picked == null || !context.mounted) return;
+
+    await _saveCoverPhoto(context, user, coverPath: picked.path);
+  }
+
+  Future<void> _saveCoverPhoto(
+    BuildContext context,
+    User user, {
+    String? coverPath,
+    bool clear = false,
+  }) async {
+    final userProvider = context.read<UserProvider>();
+    final authProvider = context.read<AuthProvider>();
+
+    final updated = await userProvider.updateProfile(
+      currentUser: user,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      experienceLevel: user.experienceLevel,
+      coverPhotoPath: coverPath,
+      clearCoverPhoto: clear,
     );
     authProvider.refreshCurrentUser(updated);
   }
