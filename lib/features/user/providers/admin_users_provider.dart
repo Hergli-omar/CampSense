@@ -24,6 +24,7 @@ class AdminUsersProvider with ChangeNotifier {
   String _selectedRole = 'all'; // 'all' | 'camper' | 'organizer'
   bool _isLoading = false;
   String? _errorMessage;
+  String? _lastEmailError;
 
   AdminUsersProvider({
     required this.userRepository,
@@ -43,6 +44,7 @@ class AdminUsersProvider with ChangeNotifier {
   String get selectedRole => _selectedRole;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String? get lastEmailError => _lastEmailError;
 
   /// Loads users, role counts, and pending organizer applications.
   Future<void> loadUsers() async {
@@ -90,13 +92,17 @@ class AdminUsersProvider with ChangeNotifier {
     }
 
     try {
+      _lastEmailError = null;
       final applicant = await userRepository.getUserById(application.userId);
       await userRepository.approveOrganizerApplication(application.id!);
       if (applicant != null) {
-        await emailService.sendOrganizerApproved(
+        final emailRes = await emailService.sendOrganizerApproved(
           toEmail: applicant.email,
           toName: applicant.fullName,
         );
+        if (!emailRes.sent && !emailRes.skippedNotConfigured) {
+          _lastEmailError = emailRes.errorMessage;
+        }
       }
       await loadUsers();
       return true;
@@ -118,17 +124,21 @@ class AdminUsersProvider with ChangeNotifier {
     }
 
     try {
+      _lastEmailError = null;
       final applicant = await userRepository.getUserById(application.userId);
       await userRepository.rejectOrganizerApplication(
         application.id!,
         reason: reason,
       );
       if (applicant != null) {
-        await emailService.sendOrganizerRejected(
+        final emailRes = await emailService.sendOrganizerRejected(
           toEmail: applicant.email,
           toName: applicant.fullName,
           reason: reason,
         );
+        if (!emailRes.sent && !emailRes.skippedNotConfigured) {
+          _lastEmailError = emailRes.errorMessage;
+        }
       }
       await loadUsers();
       return true;

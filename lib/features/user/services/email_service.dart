@@ -116,9 +116,7 @@ class EmailJsService implements EmailService {
   }) async {
     if (!EmailJsConfig.isConfigured) {
       if (kDebugMode) {
-        debugPrint(
-          '[EmailJsService] EmailJS non configuré — e-mail simulé pour $toEmail : $subject',
-        );
+        debugPrint('[EmailJsService] EmailJS non configuré — envoi ignoré.');
       }
       return const EmailDispatchResult(
         sent: false,
@@ -132,7 +130,6 @@ class EmailJsService implements EmailService {
             _endpoint,
             headers: {
               'Content-Type': 'application/json',
-              'origin': 'http://localhost',
             },
             body: jsonEncode({
               'service_id': EmailJsConfig.serviceId,
@@ -148,6 +145,12 @@ class EmailJsService implements EmailService {
           )
           .timeout(const Duration(seconds: 10));
 
+      if (kDebugMode) {
+        debugPrint(
+          '[EmailJsService] HTTP ${response.statusCode} | ${response.body}',
+        );
+      }
+
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return const EmailDispatchResult(sent: true);
       }
@@ -157,7 +160,7 @@ class EmailJsService implements EmailService {
       );
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[EmailJsService] Erreur envoi e-mail: $e');
+        debugPrint('[EmailJsService] Exception: $e');
       }
       return EmailDispatchResult(
         sent: false,

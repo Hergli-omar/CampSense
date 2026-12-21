@@ -33,10 +33,16 @@ class AdminOrganizerRequestsScreen extends StatelessWidget {
       application: app,
     );
     if (ok && context.mounted) {
+      final emailErr = provider.lastEmailError;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.adminRequestApprovedNotice),
-          backgroundColor: AppColors.lightPrimary,
+        SnackBar(
+          content: Text(
+            emailErr == null
+                ? AppStrings.adminRequestApprovedNotice
+                : '${AppStrings.adminRequestApprovedNotice} (EmailJS: $emailErr)',
+          ),
+          backgroundColor:
+              emailErr == null ? AppColors.lightPrimary : AppColors.lightDanger,
         ),
       );
     }
@@ -78,9 +84,15 @@ class AdminOrganizerRequestsScreen extends StatelessWidget {
         reason: reasonController.text,
       );
       if (ok && context.mounted) {
+        final emailErr = provider.lastEmailError;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(AppStrings.adminRequestRejectedNotice),
+          SnackBar(
+            content: Text(
+              emailErr == null
+                  ? AppStrings.adminRequestRejectedNotice
+                  : '${AppStrings.adminRequestRejectedNotice} (EmailJS: $emailErr)',
+            ),
+            backgroundColor: emailErr == null ? null : AppColors.lightDanger,
           ),
         );
       }

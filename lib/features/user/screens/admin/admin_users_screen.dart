@@ -118,6 +118,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                             horizontal: 14,
                             vertical: 10,
                           ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           elevation: 0,
                         ),
                         icon: const Icon(Icons.add_rounded, size: 18),

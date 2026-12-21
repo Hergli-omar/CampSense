@@ -8,9 +8,9 @@
 class EmailJsConfig {
   EmailJsConfig._();
 
-  static const String serviceId = 'YOUR_EMAILJS_SERVICE_ID';
-  static const String templateId = 'YOUR_EMAILJS_TEMPLATE_ID';
-  static const String publicKey = 'YOUR_EMAILJS_PUBLIC_KEY';
+  static const String serviceId = 'service_x40k0oc';
+  static const String templateId = 'template_homi3hr';
+  static const String publicKey = 'zIiYuVLA5M6fqC7Ah';
 
   static bool get isConfigured =>
       serviceId != 'YOUR_EMAILJS_SERVICE_ID' &&
