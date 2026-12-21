@@ -94,6 +94,11 @@ class UserStrings {
 
   static const String loginButton = 'Se connecter';
   static const String registerButton = 'Créer mon compte';
+  static const String registerNextStepButton = 'Continuer';
+  static const String registerSubmitOrganizerButton = 'Envoyer ma demande';
+  static const String registerLaterButton = 'Plus tard';
+  static const String registerStep1Subtitle = 'Étape 1 sur 2 · Informations de base';
+  static const String registerStep2Subtitle = 'Étape 2 sur 2 · Dossier Organisateur';
   static const String noAccountPrompt = "Vous n'avez pas encore de compte ?";
   static const String alreadyAccountPrompt = 'Vous avez déjà un compte ?';
   static const String createAccountLink = 'Créer un compte';

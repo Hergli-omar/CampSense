@@ -450,24 +450,9 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           ),
           const SizedBox(width: 8),
           // Role chip & Chevron
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              CsChip(
-                label: user.roleLabelFr,
-                isSelected: user.role == 'organizer',
-              ),
-              const SizedBox(height: 4),
-              Text(
-                user.experienceLevelLabelFr,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                ),
-              ),
-            ],
+          CsChip(
+            label: user.roleLabelFr,
+            isSelected: user.role == 'organizer',
           ),
           const SizedBox(width: 4),
           Icon(

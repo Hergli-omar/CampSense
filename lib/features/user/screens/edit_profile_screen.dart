@@ -11,7 +11,6 @@ import '../../../core/widgets/cs_button_primary.dart';
 import '../../../core/widgets/cs_button_secondary.dart';
 import '../../../core/widgets/cs_card.dart';
 import '../../../core/widgets/cs_confirm_dialog.dart';
-import '../../../core/widgets/cs_dropdown.dart';
 import '../../../core/widgets/cs_icon_tile.dart';
 import '../../../core/widgets/cs_screen_header.dart';
 import '../../../core/widgets/cs_text_field.dart';
@@ -52,7 +51,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _emergencyPhoneFieldKey = GlobalKey<FormFieldState<String>>();
 
   late String _role;
-  late String _experienceLevel;
   late String _countryCode;
   late String _phoneCountryCode;
   late String _emergencyCountryCode;
@@ -108,7 +106,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       text: parsedEmergencyPhone?.nationalDigits ?? '',
     );
     _role = user.role;
-    _experienceLevel = user.experienceLevel;
     _profilePhotoPath = user.profilePhotoPath;
 
     _fullNameController.addListener(_checkProfileDirty);
@@ -141,8 +138,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _profilePhotoPath != user.profilePhotoPath ||
         _emergencyNameController.text != (user.emergencyContactName ?? '') ||
         _emergencyPhoneController.text != (user.emergencyContactPhone ?? '') ||
-        _role != user.role ||
-        _experienceLevel != user.experienceLevel;
+        _role != user.role;
 
     if (isChanged != _isProfileDirty) {
       setState(() => _isProfileDirty = isChanged);
@@ -220,7 +216,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         fullName: _fullNameController.text,
         email: _emailController.text,
         role: _role,
-        experienceLevel: _experienceLevel,
+        experienceLevel: user.experienceLevel,
         phone: userPhoneE164,
         birthDate: _birthDate != null ? DateFormatFr.toIso(_birthDate!) : null,
         country: _countryCode,
@@ -471,35 +467,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           hintText: AppStrings.cityHint,
                           prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
                           validator: Validators.validateCity,
-                        ),
-                        const SizedBox(height: 16),
-                        // Role is read-only here: organizer role requires admin validation
-                        CsDropdown<String>(
-                          labelText: AppStrings.experienceLevelLabel,
-                          value: _experienceLevel,
-                          prefixIcon: const Icon(Icons.military_tech_outlined, size: 20),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'beginner',
-                              child: Text(AppStrings.experienceBeginner),
-                            ),
-                            DropdownMenuItem(
-                              value: 'intermediate',
-                              child: Text(AppStrings.experienceIntermediate),
-                            ),
-                            DropdownMenuItem(
-                              value: 'advanced',
-                              child: Text(AppStrings.experienceAdvanced),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _experienceLevel = val;
-                                _checkProfileDirty();
-                              });
-                            }
-                          },
                         ),
                         const SizedBox(height: 20),
                         Divider(

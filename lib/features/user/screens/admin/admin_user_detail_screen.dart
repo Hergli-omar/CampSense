@@ -258,11 +258,6 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
                               : Icons.hiking_rounded,
                           isSelected: true,
                         ),
-                        const SizedBox(width: 8),
-                        CsChip(
-                          label: _currentUser.experienceLevelLabelFr,
-                          isSelected: false,
-                        ),
                       ],
                     ),
                   ],

@@ -291,7 +291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '${user.roleLabelFr} · ${user.experienceLevelLabelFr}',
+                            user.roleLabelFr,
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,

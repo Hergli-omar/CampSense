@@ -125,12 +125,6 @@ class AdminProfileTab extends StatelessWidget {
                           icon: Icons.shield_rounded,
                           isSelected: true,
                         ),
-                        const SizedBox(width: 8),
-                        CsChip(
-                          label: user?.experienceLevelLabelFr ??
-                              AppStrings.experienceAdvanced,
-                          isSelected: false,
-                        ),
                       ],
                     ),
                   ],

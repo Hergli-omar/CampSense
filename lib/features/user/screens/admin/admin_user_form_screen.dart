@@ -8,7 +8,6 @@ import '../../../../core/widgets/cs_button_primary.dart';
 import '../../../../core/widgets/cs_button_secondary.dart';
 import '../../../../core/widgets/cs_card.dart';
 import '../../../../core/widgets/cs_confirm_dialog.dart';
-import '../../../../core/widgets/cs_dropdown.dart';
 import '../../../../core/widgets/cs_icon_tile.dart';
 import '../../../../core/widgets/cs_screen_header.dart';
 import '../../../../core/widgets/cs_text_field.dart';
@@ -45,7 +44,6 @@ class _AdminUserFormScreenState extends State<AdminUserFormScreen> {
   late final TextEditingController _emergencyPhoneController;
 
   late String _role;
-  late String _experienceLevel;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _isLoading = false;
@@ -54,7 +52,6 @@ class _AdminUserFormScreenState extends State<AdminUserFormScreen> {
   late final String _initialFullName;
   late final String _initialEmail;
   late final String _initialRole;
-  late final String _initialExperienceLevel;
   late final String _initialEmergencyName;
   late final String _initialEmergencyPhone;
 
@@ -66,7 +63,6 @@ class _AdminUserFormScreenState extends State<AdminUserFormScreen> {
     _initialFullName = u?.fullName ?? '';
     _initialEmail = u?.email ?? '';
     _initialRole = u?.role == 'organizer' ? 'organizer' : 'camper';
-    _initialExperienceLevel = u?.experienceLevel ?? 'beginner';
     _initialEmergencyName = u?.emergencyContactName ?? '';
     _initialEmergencyPhone = u?.emergencyContactPhone ?? '';
 
@@ -78,7 +74,6 @@ class _AdminUserFormScreenState extends State<AdminUserFormScreen> {
     _emergencyPhoneController = TextEditingController(text: _initialEmergencyPhone);
 
     _role = _initialRole;
-    _experienceLevel = _initialExperienceLevel;
 
     _fullNameController.addListener(_onFieldChanged);
     _emailController.addListener(_onFieldChanged);
@@ -97,7 +92,6 @@ class _AdminUserFormScreenState extends State<AdminUserFormScreen> {
     return _fullNameController.text.trim() != _initialFullName ||
         _emailController.text.trim().toLowerCase() != _initialEmail.toLowerCase() ||
         _role != _initialRole ||
-        _experienceLevel != _initialExperienceLevel ||
         _emergencyNameController.text.trim() != _initialEmergencyName ||
         _emergencyPhoneController.text.trim() != _initialEmergencyPhone;
   }
@@ -130,7 +124,7 @@ class _AdminUserFormScreenState extends State<AdminUserFormScreen> {
         email: _emailController.text,
         password: _passwordController.text,
         role: _role,
-        experienceLevel: _experienceLevel,
+        experienceLevel: 'beginner',
         emergencyContactName: _emergencyNameController.text,
         emergencyContactPhone: _emergencyPhoneController.text,
       );
@@ -139,7 +133,6 @@ class _AdminUserFormScreenState extends State<AdminUserFormScreen> {
         fullName: _fullNameController.text.trim(),
         email: _emailController.text.trim().toLowerCase(),
         role: _role,
-        experienceLevel: _experienceLevel,
         emergencyContactName: _emergencyNameController.text.trim().isNotEmpty
             ? _emergencyNameController.text.trim()
             : null,
@@ -315,32 +308,6 @@ class _AdminUserFormScreenState extends State<AdminUserFormScreen> {
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Experience Level Dropdown
-                        CsDropdown<String>(
-                          label: AppStrings.experienceLevelLabel,
-                          initialValue: _experienceLevel,
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'beginner',
-                              child: Text(AppStrings.experienceBeginner),
-                            ),
-                            DropdownMenuItem(
-                              value: 'intermediate',
-                              child: Text(AppStrings.experienceIntermediate),
-                            ),
-                            DropdownMenuItem(
-                              value: 'advanced',
-                              child: Text(AppStrings.experienceAdvanced),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() => _experienceLevel = val);
-                            }
-                          },
                         ),
                       ],
                     ),
