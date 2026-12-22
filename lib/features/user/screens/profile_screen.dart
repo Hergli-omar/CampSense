@@ -1,32 +1,29 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/strings.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/date_format_fr.dart';
-import '../../../core/widgets/cs_button_primary.dart';
-import '../../../core/widgets/cs_button_secondary.dart';
+import '../../../core/theme/theme_x.dart';
 import '../../../core/widgets/cs_card.dart';
 import '../../../core/widgets/cs_confirm_dialog.dart';
 import '../../../core/widgets/cs_icon_tile.dart';
-import '../../../core/widgets/cs_screen_header.dart';
 import '../../../core/widgets/cs_text_field.dart';
+import '../data/user_repository.dart';
+import '../models/organizer_application.dart';
 import '../models/user.dart';
 import '../providers/auth_provider.dart';
 import '../providers/user_provider.dart';
 import '../widgets/ambient_light_card.dart';
-import '../widgets/circular_photo_cropper_dialog.dart';
-import '../widgets/emergency_contact_card.dart';
+import '../widgets/emergency_numbers_card.dart';
 import '../widgets/personal_details_card.dart';
+import '../widgets/profile_cover_header.dart';
 import '../widgets/stay_tile.dart';
-import '../widgets/user_avatar.dart';
 
-/// Profile screen displaying identity, emergency contact, stays history,
-/// ambient light settings, and account management actions.
+/// Simplified consultation Profile screen with edge-to-edge cover photo,
+/// overlay actions ('<', edit pencil, '...' menu), overlapping avatar,
+/// name, role badge, collapsible "Informations & contact" card,
+/// stays history, and ambient light settings.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -35,22 +32,19 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  static const String _menuLogout = 'logout';
+  static const String _menuDeleteAccount = 'delete_account';
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final auth = context.read<AuthProvider>();
       if (auth.currentUser?.id != null) {
         context.read<UserProvider>().loadStays(auth.currentUser!.id!);
       }
     });
-  }
-
-  @override
-  void deactivate() {
-    // Automatically re-mask emergency contact phone when leaving this screen
-    context.read<UserProvider>().hideEmergencyPhone();
-    super.deactivate();
   }
 
   Future<void> _handleLogout() async {
@@ -77,56 +71,63 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _handleDeleteAccount(User user, int staysCount) async {
     final passwordController = TextEditingController();
     var hasError = false;
+    final fullMessage =
+        '${AppStrings.deleteAccountPermanentExplanation}\n\n'
+        '${AppStrings.deleteAccountDialogBody(user.fullName, staysCount)}';
 
-    await showDialog(
+    await showDialog<void>(
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
-        builder: (context, setDialogState) => CsConfirmDialog(
-          icon: Icons.delete_forever_rounded,
-          tileVariant: CsTileVariant.danger,
-          title: AppStrings.deleteAccountDialogTitle,
-          message: AppStrings.deleteAccountDialogBody(user.fullName, staysCount),
-          confirmLabel: AppStrings.deleteAccountConfirmButton,
-          cancelLabel: AppStrings.deleteAccountCancelButton,
-          isDanger: true,
-          extraContent: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CsTextField(
-                controller: passwordController,
-                labelText: AppStrings.passwordLabel,
-                hintText: AppStrings.passwordHint,
-                obscureText: true,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _confirmDelete(
-                  dialogCtx,
-                  passwordController.text,
-                  setDialogState,
-                  (err) => hasError = err,
-                ),
-              ),
-              if (hasError) ...[
-                const SizedBox(height: 8),
-                Text(
-                  AppStrings.incorrectPassword,
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: AppColors.lightDanger,
-                    fontWeight: FontWeight.w600,
+        builder: (builderCtx, setDialogState) {
+          final errorColor = Theme.of(builderCtx).colorScheme.error;
+          return CsConfirmDialog(
+            icon: Icons.delete_forever_rounded,
+            tileVariant: CsTileVariant.danger,
+            title: AppStrings.deleteAccountDialogTitle,
+            message: fullMessage,
+            confirmLabel: AppStrings.deleteAccountConfirmButton,
+            cancelLabel: AppStrings.deleteAccountCancelButton,
+            isDanger: true,
+            extraContent: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CsTextField(
+                  controller: passwordController,
+                  labelText: AppStrings.passwordLabel,
+                  hintText: AppStrings.passwordHint,
+                  obscureText: true,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _confirmDelete(
+                    dialogCtx,
+                    passwordController.text,
+                    setDialogState,
+                    (err) => hasError = err,
                   ),
                 ),
+                if (hasError) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    AppStrings.incorrectPassword,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: errorColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
-          onConfirm: () => _confirmDelete(
-            dialogCtx,
-            passwordController.text,
-            setDialogState,
-            (err) => hasError = err,
-          ),
-        ),
+            ),
+            onConfirm: () => _confirmDelete(
+              dialogCtx,
+              passwordController.text,
+              setDialogState,
+              (err) => hasError = err,
+            ),
+          );
+        },
       ),
     );
+    passwordController.dispose();
   }
 
   Future<void> _confirmDelete(
@@ -148,16 +149,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
       Navigator.of(dialogCtx).pop();
     }
 
-    await authProvider.deleteAccount();
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.deleteAccountSuccessNotice),
-          backgroundColor: AppColors.lightDanger,
-        ),
-      );
-      Navigator.of(context).pushNamedAndRemoveUntil('/login', (r) => false);
+    try {
+      await authProvider.deleteAccount();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(AppStrings.deleteAccountSuccessNotice),
+            backgroundColor: context.colors.danger,
+          ),
+        );
+        Navigator.of(context).pushNamedAndRemoveUntil('/login', (r) => false);
+      }
+    } on SecurityException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: context.colors.danger,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(CommonStrings.errorGeneric),
+            backgroundColor: context.colors.danger,
+          ),
+        );
+      }
     }
   }
 
@@ -167,7 +187,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final endController = TextEditingController(text: '2027-07-14');
     final notesController = TextEditingController();
 
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -211,6 +231,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text(AppStrings.cancelButton),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(minimumSize: Size.zero),
             onPressed: () async {
               if (placeController.text.trim().isEmpty) return;
               await context.read<UserProvider>().addStay(
@@ -226,7 +247,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-    );
+    ).then((_) {
+      placeController.dispose();
+      startController.dispose();
+      endController.dispose();
+      notesController.dispose();
+    });
+  }
+
+  void _openEditProfile() {
+    Navigator.of(context).pushNamed('/edit_profile');
+  }
+
+  IconData _roleBadgeIcon(String role) {
+    switch (role) {
+      case 'organizer':
+        return Icons.verified_rounded;
+      case 'admin':
+        return Icons.shield_outlined;
+      case 'camper':
+      default:
+        return Icons.terrain_rounded;
+    }
   }
 
   @override
@@ -234,7 +276,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final authProvider = context.watch<AuthProvider>();
     final userProvider = context.watch<UserProvider>();
     final user = authProvider.currentUser;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final errorColor = Theme.of(context).colorScheme.error;
 
     if (user == null) {
       return const Scaffold(
@@ -243,428 +286,296 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     final stays = userProvider.stays;
-    final hasCover = user.coverPhotoPath != null &&
-        user.coverPhotoPath!.trim().isNotEmpty &&
-        File(user.coverPhotoPath!).existsSync();
-    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Screen Header with back button if opened as a pushed route
-              CsScreenHeader(
-                overtitle: AppStrings.overtitleProfile,
-                title: AppStrings.profileTitle,
-                trailing: Navigator.of(context).canPop()
-                    ? IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        tooltip: CommonStrings.back,
-                        onPressed: () => Navigator.of(context).pop(),
-                      )
-                    : null,
-              ),
-              const SizedBox(height: 16),
-
-              // 1. Cover Photo Banner + Overlapping Centered Profile Photo + Name + Organizer Badge
-              CsCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: 210,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.topCenter,
-                        children: [
-                          // Cover Banner
-                          GestureDetector(
-                            onTap: () => _showCoverOptionsSheet(context, user),
-                            child: ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(20),
-                              ),
-                              child: SizedBox(
-                                height: 160,
-                                width: double.infinity,
-                                child: hasCover
-                                    ? Image.file(
-                                        File(user.coverPhotoPath!),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : Container(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: [
-                                              colorScheme.primary
-                                                  .withValues(alpha: 0.25),
-                                              isDark
-                                                  ? AppColors.darkTile
-                                                  : AppColors.lightTile,
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          ),
-
-                          // Camera button in cover corner
-                          Positioned(
-                            right: 12,
-                            top: 114,
-                            child: Material(
-                              color: isDark
-                                  ? AppColors.darkCard
-                                  : AppColors.lightCard,
-                              shape: const CircleBorder(),
-                              elevation: 2,
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: () =>
-                                    _showCoverOptionsSheet(context, user),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(8),
-                                  child: Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 18,
-                                    color: isDark
-                                        ? AppColors.darkTitle
-                                        : AppColors.lightTitle,
+              // 1. Edge-to-edge cover photo with overlay buttons and overlapping avatar
+              ProfileCoverHeader(
+                user: user,
+                topLeftAction: ProfileCoverOverlayButton(
+                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+                  tooltip: CommonStrings.back,
+                  onPressed: () {
+                    if (Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
+                topRightActions: [
+                  ProfileCoverOverlayButton(
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: CommonStrings.edit,
+                    onPressed: _openEditProfile,
+                  ),
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Material(
+                      color: colors.card.withValues(alpha: 0.78),
+                      shape: const CircleBorder(),
+                      child: PopupMenuButton<String>(
+                        icon: Icon(
+                          Icons.more_horiz_rounded,
+                          color: colors.title,
+                          size: 20,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints:
+                            const BoxConstraints.tightFor(width: 220),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        onSelected: (value) {
+                          if (value == _menuLogout) {
+                            _handleLogout();
+                          } else if (value == _menuDeleteAccount) {
+                            _handleDeleteAccount(user, stays.length);
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          PopupMenuItem<String>(
+                            value: _menuLogout,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.logout_rounded,
+                                  size: 20,
+                                  color: colors.textPrimary,
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  AppStrings.logoutButton,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: colors.textPrimary,
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
-
-                          // Overlapping Centered Profile Avatar
-                          Positioned(
-                            bottom: 0,
-                            child: GestureDetector(
-                              onTap: () => _showPhotoOptionsSheet(context, user),
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? AppColors.darkCard
-                                      : AppColors.lightCard,
-                                  shape: BoxShape.circle,
+                          PopupMenuItem<String>(
+                            value: _menuDeleteAccount,
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.delete_forever_rounded,
+                                  size: 20,
+                                  color: errorColor,
                                 ),
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    UserAvatar(
-                                      initials: user.initials,
-                                      photoPath: user.profilePhotoPath,
-                                      radius: 48,
-                                      fontSize: 30,
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.deleteAccountMenuLabel,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: errorColor,
                                     ),
-                                    Positioned(
-                                      right: -2,
-                                      bottom: -2,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(7),
-                                        decoration: BoxDecoration(
-                                          color: isDark
-                                              ? AppColors.darkPrimary
-                                              : AppColors.lightPrimary,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: isDark
-                                                ? AppColors.darkCard
-                                                : AppColors.lightCard,
-                                            width: 2.5,
-                                          ),
-                                        ),
-                                        child: Icon(
-                                          Icons.camera_alt_rounded,
-                                          size: 16,
-                                          color: colorScheme.onPrimary,
-                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Centered Name + Role Badge
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
+                    Text(
+                      user.fullName,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: colors.title,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _roleBadgeIcon(user.role),
+                            size: 15,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            user.roleLabelFr,
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: colors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Content Sections
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Organizer application status banner
+                    if (user.role == 'camper' &&
+                        userProvider.latestOrganizerApplication != null) ...[
+                      _buildOrganizerStatusBanner(
+                        context,
+                        userProvider.latestOrganizerApplication!,
+                      ),
+                      const SizedBox(height: 18),
+                    ],
+
+                    // 2. Collapsible "Informations & contact" card
+                    PersonalDetailsCard(
+                      user: user,
+                      onEditPressed: _openEditProfile,
+                    ),
+                    const SizedBox(height: 18),
+
+                    // 3. Collapsible "Numéros d'urgence" card (offline)
+                    EmergencyNumbersCard(user: user),
+                    const SizedBox(height: 18),
+
+                    // 4. Stays History
+                    CsCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      AppStrings.overtitleStays,
+                                      style: AppTheme.overtitleStyle.copyWith(
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      AppStrings.staysHistoryTitle,
+                                      style: GoogleFonts.inter(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: colors.title,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                      child: Column(
-                        children: [
-                          Text(
-                            user.fullName,
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.inter(
-                              fontSize: 21,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.darkTitle
-                                  : AppColors.lightTitle,
-                            ),
-                          ),
-                          if (user.role == 'organizer') ...[
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.darkPrimary
-                                        .withValues(alpha: 0.18)
-                                    : AppColors.lightPrimary
-                                        .withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.verified_rounded,
-                                    size: 15,
-                                    color: isDark
-                                        ? AppColors.darkPrimary
-                                        : AppColors.lightPrimary,
+                              if (kDebugMode && user.id != null)
+                                IconButton(
+                                  tooltip: AppStrings.addStayDemoButton,
+                                  icon: Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    color: colors.primary,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    user.roleLabelFr,
-                                    style: GoogleFonts.inter(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark
-                                          ? AppColors.darkPrimary
-                                          : AppColors.lightPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // Organizer application status banner (if user is still camper with a pending/rejected request)
-              if (user.role == 'camper' &&
-                  userProvider.latestOrganizerApplication != null) ...[
-                _buildOrganizerStatusBanner(
-                  context,
-                  isDark,
-                  userProvider.latestOrganizerApplication!,
-                ),
-                const SizedBox(height: 18),
-              ],
-
-              // 2. Informations & contact (Email, Téléphone, Date de naissance, Membre depuis, Pays, Gouvernorat/Région, Ville)
-              PersonalDetailsCard(user: user),
-              const SizedBox(height: 18),
-
-              // 3. Contact d'urgence
-              EmergencyContactCard(user: user),
-              const SizedBox(height: 18),
-
-              // 3. Stays History (Temporary until Event module integration)
-              CsCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.overtitleStays,
-                                style: AppTheme.overtitleStyle.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.lightTextSecondary,
+                                  onPressed: () => _showAddStayDialog(user.id!),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                AppStrings.staysHistoryTitle,
-                                style: GoogleFonts.inter(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? AppColors.darkTitle
-                                      : AppColors.lightTitle,
-                                ),
-                              ),
                             ],
                           ),
-                        ),
-                        if (kDebugMode && user.id != null)
-                          IconButton(
-                            tooltip: AppStrings.addStayDemoButton,
-                            icon: Icon(
-                              Icons.add_circle_outline_rounded,
-                              color: isDark
-                                  ? AppColors.darkPrimary
-                                  : AppColors.lightPrimary,
+                          const SizedBox(height: 6),
+                          Text(
+                            AppStrings.staysHistorySubtitle,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontStyle: FontStyle.italic,
+                              color: colors.textSecondary,
                             ),
-                            onPressed: () => _showAddStayDialog(user.id!),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      AppStrings.staysHistorySubtitle,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
+                          const SizedBox(height: 16),
+                          if (userProvider.isLoadingStays)
+                            const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(16),
+                                child: CircularProgressIndicator(),
+                              ),
+                            )
+                          else if (stays.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Text(
+                                AppStrings.noStaysYet,
+                                style: GoogleFonts.inter(
+                                  fontSize: 14,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            )
+                          else
+                            ListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: stays.length,
+                              itemBuilder: (context, index) {
+                                final stay = stays[index];
+                                return StayTile(
+                                  stay: stay,
+                                  onDelete: kDebugMode
+                                      ? () async {
+                                          if (stay.id != null) {
+                                            await userProvider
+                                                .deleteStay(stay.id!);
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                const SnackBar(
+                                                  content: Text(AppStrings
+                                                      .stayDeletedNotice),
+                                                  duration:
+                                                      Duration(seconds: 2),
+                                                ),
+                                              );
+                                            }
+                                          }
+                                        }
+                                      : null,
+                                );
+                              },
+                            ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    if (userProvider.isLoadingStays)
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: CircularProgressIndicator(),
-                        ),
-                      )
-                    else if (stays.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(
-                          AppStrings.noStaysYet,
-                          style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                      )
-                    else
-                      ListView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: stays.length,
-                        itemBuilder: (context, index) {
-                          final stay = stays[index];
-                          return StayTile(
-                            stay: stay,
-                            onDelete: kDebugMode
-                                ? () async {
-                                    if (stay.id != null) {
-                                      await userProvider.deleteStay(stay.id!);
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          const SnackBar(
-                                            content: Text(
-                                                AppStrings.stayDeletedNotice),
-                                            duration: Duration(seconds: 2),
-                                          ),
-                                        );
-                                      }
-                                    }
-                                  }
-                                : null,
-                          );
-                        },
-                      ),
+                    const SizedBox(height: 18),
+
+                    // 4. Appearance & Ambient Light Sensor Card
+                    const AmbientLightCard(),
+                    const SizedBox(height: 32),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
-
-              // 4. Appearance & Ambient Light Sensor Card
-              const AmbientLightCard(),
-              const SizedBox(height: 24),
-
-              // 5. Actions: Edit Profile, Logout, Delete Account
-              CsButtonPrimary(
-                label: AppStrings.editProfileTitle,
-                icon: Icons.edit_outlined,
-                onPressed: () =>
-                    Navigator.of(context).pushNamed('/edit_profile'),
-              ),
-              const SizedBox(height: 12),
-              CsButtonSecondary(
-                label: AppStrings.logoutButton,
-                icon: Icons.logout_rounded,
-                onPressed: _handleLogout,
-              ),
-              const SizedBox(height: 24),
-
-              // Danger Zone Card
-              CsCard(
-                backgroundColor: isDark
-                    ? AppColors.darkDangerTile.withAlpha(80)
-                    : AppColors.lightDangerTile.withAlpha(120),
-                borderColor: isDark
-                    ? AppColors.darkDanger.withAlpha(100)
-                    : AppColors.lightDanger.withAlpha(100),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const CsIconTile(
-                          icon: Icons.warning_rounded,
-                          variant: CsTileVariant.danger,
-                          size: 38,
-                          iconSize: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          AppStrings.deleteAccountDangerZone,
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? AppColors.darkDanger
-                                : AppColors.lightDanger,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      "La suppression de votre compte efface définitivement toutes vos données locales.",
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    CsButtonPrimary(
-                      label: AppStrings.deleteAccountButton,
-                      isDanger: true,
-                      icon: Icons.delete_forever_rounded,
-                      onPressed: () =>
-                          _handleDeleteAccount(user, stays.length),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 32),
             ],
           ),
         ),
@@ -672,255 +583,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _showPhotoOptionsSheet(BuildContext context, User user) async {
-    final hasPhoto = user.profilePhotoPath != null &&
-        user.profilePhotoPath!.trim().isNotEmpty &&
-        File(user.profilePhotoPath!).existsSync();
-
-    await showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (hasPhoto)
-              ListTile(
-                leading: const Icon(Icons.visibility_outlined),
-                title: const Text(AppStrings.viewPhotoOption),
-                onTap: () {
-                  Navigator.of(sheetCtx).pop();
-                  _openFullScreenPhoto(context, user.profilePhotoPath!);
-                },
-              ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text(AppStrings.photoSourceCamera),
-              onTap: () {
-                Navigator.of(sheetCtx).pop();
-                _pickAndUpdatePhoto(context, user, ImageSource.camera);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text(AppStrings.chooseFromGalleryOption),
-              onTap: () {
-                Navigator.of(sheetCtx).pop();
-                _pickAndUpdatePhoto(context, user, ImageSource.gallery);
-              },
-            ),
-            if (hasPhoto)
-              ListTile(
-                leading: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: AppColors.lightDanger,
-                ),
-                title: const Text(
-                  AppStrings.deletePhotoOption,
-                  style: TextStyle(color: AppColors.lightDanger),
-                ),
-                onTap: () {
-                  Navigator.of(sheetCtx).pop();
-                  _saveProfilePhoto(context, user, clear: true);
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _openFullScreenPhoto(BuildContext context, String path) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (viewerCtx) => Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(
-            backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.close_rounded),
-              onPressed: () => Navigator.of(viewerCtx).pop(),
-            ),
-          ),
-          body: Center(
-            child: InteractiveViewer(
-              minScale: 0.8,
-              maxScale: 5.0,
-              child: Image.file(
-                File(path),
-                fit: BoxFit.contain,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickAndUpdatePhoto(
-    BuildContext context,
-    User user,
-    ImageSource source,
-  ) async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: source,
-      maxWidth: 1024,
-      maxHeight: 1024,
-      imageQuality: 90,
-    );
-    if (picked == null || !context.mounted) return;
-
-    final croppedPath = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => CircularPhotoCropperDialog(sourcePath: picked.path),
-    );
-    if (croppedPath == null || !context.mounted) return;
-
-    await _saveProfilePhoto(context, user, photoPath: croppedPath);
-  }
-
-  Future<void> _saveProfilePhoto(
-    BuildContext context,
-    User user, {
-    String? photoPath,
-    bool clear = false,
-  }) async {
-    final userProvider = context.read<UserProvider>();
-    final authProvider = context.read<AuthProvider>();
-
-    final updated = await userProvider.updateProfile(
-      currentUser: user,
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role,
-      experienceLevel: user.experienceLevel,
-      profilePhotoPath: photoPath,
-      clearProfilePhoto: clear,
-    );
-    authProvider.refreshCurrentUser(updated);
-  }
-
-  Future<void> _showCoverOptionsSheet(BuildContext context, User user) async {
-    final hasCover = user.coverPhotoPath != null &&
-        user.coverPhotoPath!.trim().isNotEmpty &&
-        File(user.coverPhotoPath!).existsSync();
-
-    await showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (hasCover)
-              ListTile(
-                leading: const Icon(Icons.visibility_outlined),
-                title: const Text(AppStrings.viewPhotoOption),
-                onTap: () {
-                  Navigator.of(sheetCtx).pop();
-                  _openFullScreenPhoto(context, user.coverPhotoPath!);
-                },
-              ),
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text(AppStrings.photoSourceCamera),
-              onTap: () {
-                Navigator.of(sheetCtx).pop();
-                _pickAndUpdateCoverPhoto(context, user, ImageSource.camera);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text(AppStrings.chooseFromGalleryOption),
-              onTap: () {
-                Navigator.of(sheetCtx).pop();
-                _pickAndUpdateCoverPhoto(context, user, ImageSource.gallery);
-              },
-            ),
-            if (hasCover)
-              ListTile(
-                leading: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: AppColors.lightDanger,
-                ),
-                title: const Text(
-                  AppStrings.deleteCoverPhotoOption,
-                  style: TextStyle(color: AppColors.lightDanger),
-                ),
-                onTap: () {
-                  Navigator.of(sheetCtx).pop();
-                  _saveCoverPhoto(context, user, clear: true);
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickAndUpdateCoverPhoto(
-    BuildContext context,
-    User user,
-    ImageSource source,
-  ) async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: source,
-      maxWidth: 1600,
-      maxHeight: 900,
-      imageQuality: 90,
-    );
-    if (picked == null || !context.mounted) return;
-
-    await _saveCoverPhoto(context, user, coverPath: picked.path);
-  }
-
-  Future<void> _saveCoverPhoto(
-    BuildContext context,
-    User user, {
-    String? coverPath,
-    bool clear = false,
-  }) async {
-    final userProvider = context.read<UserProvider>();
-    final authProvider = context.read<AuthProvider>();
-
-    final updated = await userProvider.updateProfile(
-      currentUser: user,
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role,
-      experienceLevel: user.experienceLevel,
-      coverPhotoPath: coverPath,
-      clearCoverPhoto: clear,
-    );
-    authProvider.refreshCurrentUser(updated);
-  }
-
   Widget _buildOrganizerStatusBanner(
     BuildContext context,
-    bool isDark,
-    dynamic app,
+    OrganizerApplication app,
   ) {
-    final isPending = app.isPending == true;
-    final bgColor = isPending
-        ? (isDark
-            ? AppColors.darkAmberBackground
-            : AppColors.lightAmberBackground)
-        : (isDark ? AppColors.darkDangerTile : AppColors.lightDangerTile);
-    final fgColor = isPending
-        ? (isDark ? AppColors.darkAmberText : AppColors.lightAmberText)
-        : (isDark ? AppColors.darkDanger : AppColors.lightDanger);
-
-    final note = app.adminNote as String?;
+    final colors = context.colors;
+    final isPending = app.isPending;
+    final bgColor = isPending ? colors.amberBackground : colors.dangerTile;
+    final fgColor = isPending ? colors.amberText : colors.danger;
+    final note = app.adminNote;
     final bodyText = isPending
         ? AppStrings.orgPendingBannerBody
         : (note != null && note.isNotEmpty
@@ -937,9 +608,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(
-            isPending
-                ? Icons.hourglass_top_rounded
-                : Icons.cancel_outlined,
+            isPending ? Icons.hourglass_top_rounded : Icons.cancel_outlined,
             color: fgColor,
             size: 22,
           ),

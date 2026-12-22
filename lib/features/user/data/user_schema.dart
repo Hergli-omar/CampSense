@@ -25,7 +25,7 @@ class UserSchema implements ModuleSchema {
         password_hash TEXT NOT NULL,
         salt TEXT NOT NULL,
         role TEXT NOT NULL,
-        experience_level TEXT NOT NULL,
+        experience_level TEXT NOT NULL DEFAULT 'beginner',
         phone TEXT,
         birth_date TEXT,
         country TEXT,

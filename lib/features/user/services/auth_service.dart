@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/strings.dart';
 import '../../../core/utils/date_format_fr.dart';
@@ -263,11 +264,38 @@ class AuthService {
     _currentUser = null;
   }
 
-  /// Deletes account permanently, clears session, and notifies.
+  /// Deletes account permanently, removes local photo files, clears session, and notifies.
+  /// Prevents deleting an administrator account (and the repository also blocks
+  /// deleting the last remaining admin).
   Future<void> deleteAccount() async {
-    if (_currentUser?.id != null) {
-      await userRepository.deleteUser(_currentUser!.id!);
+    final user = _currentUser;
+    if (user == null) return;
+    if (user.isAdmin) {
+      throw const SecurityException(AppStrings.cannotDeleteSelf);
     }
+
+    final profilePhotoPath = user.profilePhotoPath;
+    final coverPhotoPath = user.coverPhotoPath;
+
+    if (user.id != null) {
+      await userRepository.deleteUser(user.id!);
+    }
+
+    // Delete local photo files only after DB deletion succeeds.
+    await _deleteLocalFileIfExists(profilePhotoPath);
+    await _deleteLocalFileIfExists(coverPhotoPath);
     await logout();
+  }
+
+  Future<void> _deleteLocalFileIfExists(String? path) async {
+    if (path == null || path.trim().isEmpty) return;
+    try {
+      final file = File(path);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (_) {
+      // Ignore file-system cleanup errors so DB deletion still completes
+    }
   }
 }

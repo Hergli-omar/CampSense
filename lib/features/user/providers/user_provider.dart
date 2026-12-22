@@ -6,6 +6,7 @@ import '../data/user_repository.dart';
 import '../models/organizer_application.dart';
 import '../models/stay.dart';
 import '../models/user.dart';
+import '../services/email_service.dart';
 import '../services/identity_verifier.dart';
 
 /// Provider handling user profile details, emergency contact display state,
@@ -13,6 +14,7 @@ import '../services/identity_verifier.dart';
 class UserProvider with ChangeNotifier {
   final UserRepository userRepository;
   final IdentityVerifier identityVerifier;
+  final EmailService emailService;
 
   List<Stay> _stays = [];
   bool _isLoadingStays = false;
@@ -22,7 +24,8 @@ class UserProvider with ChangeNotifier {
   UserProvider({
     required this.userRepository,
     this.identityVerifier = const PasswordIdentityVerifier(),
-  });
+    EmailService? emailService,
+  }) : emailService = emailService ?? EmailJsService();
 
   List<Stay> get stays => _stays;
   bool get isLoadingStays => _isLoadingStays;
@@ -207,5 +210,44 @@ class UserProvider with ChangeNotifier {
     await userRepository.updateUser(updated);
     notifyListeners();
     return updated;
+  }
+
+  /// Submits an organizer upgrade application for an existing camper user.
+  Future<OrganizerApplication> submitOrganizerApplication({
+    required User user,
+    required String organizerType,
+    String? organizationName,
+    required int yearsExperience,
+    required String presentation,
+    required String proofPath,
+    required bool acceptedSafetyCharter,
+    String? socialLink,
+  }) async {
+    final nowIso = DateFormatFr.toIso(DateTime.now());
+    final created = await userRepository.createOrganizerApplication(
+      OrganizerApplication(
+        userId: user.id!,
+        organizerType: organizerType,
+        organizationName: organizationName?.trim().isNotEmpty == true
+            ? organizationName!.trim()
+            : null,
+        yearsExperience: yearsExperience,
+        presentation: presentation.trim(),
+        proofPath: proofPath.trim(),
+        acceptedSafetyCharter: acceptedSafetyCharter,
+        socialLink:
+            socialLink?.trim().isNotEmpty == true ? socialLink!.trim() : null,
+        status: OrganizerApplicationStatus.pending,
+        createdAt: nowIso,
+      ),
+    );
+    _latestOrganizerApplication = created;
+    await emailService.sendAccountConfirmation(
+      toEmail: user.email,
+      toName: user.fullName,
+      requestedOrganizer: true,
+    );
+    notifyListeners();
+    return created;
   }
 }

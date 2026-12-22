@@ -48,9 +48,19 @@ class InMemoryUserRepository implements UserRepository {
 
   @override
   Future<int> deleteUser(int id) async {
+    final target = await getUserById(id);
+    if (target != null && target.isAdmin) {
+      final adminCount = _users.where((u) => u.isAdmin).length;
+      if (adminCount <= 1) {
+        throw const SecurityException(
+          'Cannot delete the last administrator account.',
+        );
+      }
+    }
     final countBefore = _users.length;
     _users.removeWhere((u) => u.id == id);
     _stays.removeWhere((s) => s.userId == id);
+    _organizerApplications.removeWhere((a) => a.userId == id);
     return _users.length < countBefore ? 1 : 0;
   }
 

@@ -72,7 +72,20 @@ class SqliteUserRepository implements UserRepository {
   @override
   Future<int> deleteUser(int id) async {
     final db = await _db;
-    // Foreign key ON DELETE CASCADE automatically removes stays in 'stays' table.
+    final target = await getUserById(id);
+    if (target != null && target.isAdmin) {
+      final adminCountRows = await db.rawQuery(
+        "SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'",
+      );
+      final adminCount = Sqflite.firstIntValue(adminCountRows) ?? 0;
+      if (adminCount <= 1) {
+        throw const SecurityException(
+          'Cannot delete the last administrator account.',
+        );
+      }
+    }
+    // Foreign key ON DELETE CASCADE automatically removes user-owned rows
+    // (stays, organizer_applications) while PRAGMA foreign_keys = ON is active.
     return await db.delete(
       'users',
       where: 'id = ?',

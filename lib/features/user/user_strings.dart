@@ -125,13 +125,41 @@ class UserStrings {
   static const String personalDetailsTitle = 'Informations & contact';
   static const String editPersonalDetailsTitle =
       'Modifier mes informations & contact';
+  static const String seeMoreInfo = 'Voir plus';
+  static const String seeLessInfo = 'Voir moins';
   static const String notProvided = 'Non renseigné';
   static const String addButton = 'Ajouter';
   static const String viewPhotoOption = 'Voir la photo';
   static const String chooseFromGalleryOption = 'Choisir dans la galerie';
   static const String deletePhotoOption = 'Supprimer la photo';
   static const String deleteCoverPhotoOption = 'Supprimer la photo de couverture';
+  static const String editProfileScreenTitle = 'Modifier le profil';
+  static const String sectionBasicInfo = 'Informations de base';
+  static const String sectionLocation = 'Localisation';
+  static const String sectionCamping = 'Camping';
+  static const String sectionAccountSecurity = 'Sécurité du compte';
+  static const String becomeOrganizerButton = 'Devenir organisateur';
+  static const String becomeOrganizerSubmittedNotice =
+      'Votre demande pour devenir organisateur a été envoyée pour validation.';
+  static const String countryChangeClearsLocationHint =
+      'Changer de pays réinitialisera votre gouvernorat/région et votre ville.';
+  static const String deleteAccountMenuLabel = 'Supprimer le compte';
+  static const String deleteAccountPermanentExplanation =
+      'Cette action est définitive : vos données personnelles, vos photos de profil et de couverture ainsi que vos séjours seront supprimés.';
   static const String emergencyContactTitle = "Contact d'urgence";
+  static const String overtitleEmergency = 'URGENCE';
+  static const String emergencyNumbersTitle = "Numéros d'urgence";
+  static const String emergencySamuLabel = 'Ambulance (SAMU)';
+  static const String emergencyPoliceLabel = 'Police secours';
+  static const String emergencyNationalGuardLabel = 'Garde nationale';
+  static const String emergencyCivilProtectionLabel =
+      'Protection civile (pompiers)';
+  static const String emergencyMaritimeGuardLabel = 'Garde nationale maritime';
+  static const String confirmCallTitle = 'Confirmer l’appel';
+  static String confirmCallMessage(String label, String phone) =>
+      'Voulez-vous appeler $label ($phone) ?';
+  static const String callPermissionDeniedFallback =
+      "Autorisation d'appel refusée : ouverture du composeur.";
   static const String addEmergencyContactButton = "Ajouter un contact d'urgence";
   static const String editEmergencyContactTitle = "Modifier le contact d'urgence";
   static const String deleteEmergencyContactButton = 'Supprimer le contact';
@@ -347,6 +375,8 @@ class UserStrings {
       'Accès refusé : espace réservé aux administrateurs.';
   static const String cannotDeleteSelf =
       'Vous ne pouvez pas supprimer votre propre compte administrateur.';
+  static const String cannotDeleteLastAdmin =
+      'Impossible de supprimer le dernier compte administrateur.';
   static const String cannotModifyAdmin =
       'Les comptes administrateurs ne peuvent pas être modifiés depuis cet écran.';
 
